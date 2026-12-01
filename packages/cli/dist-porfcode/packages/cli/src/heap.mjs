@@ -5,7 +5,7 @@ import { gen, acquireRelease, andThen, catchCause, logError, forever, forkScoped
 import { dropping, take, offerUnsafe } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Queue.mjs';
 
 const listen = gen(function* () {
-  const global$1 = yield* Service;
+  const global = yield* Service;
   if (process.platform === "win32") return;
   const signals = yield* dropping(1);
   yield* acquireRelease(
@@ -18,7 +18,7 @@ const listen = gen(function* () {
   );
   yield* take(signals).pipe(
     andThen(
-      write(global$1.log).pipe(
+      write(global.log).pipe(
         catchCause((cause) => logError("failed to write heap snapshot", { cause }))
       )
     ),

@@ -60,7 +60,7 @@ const tracingLayer = fnUntraced(function* (options, app) {
       promise(() => import('../../../../node_modules/.bun/@effect_opentelemetry@4.1.0_539c5b13a6390655/node_modules/@effect/opentelemetry/dist/NodeSdk.mjs')),
       promise(() => import('../../../../node_modules/.bun/@opentelemetry_exporter-trace-otlp-http@0.219.0_460773ef8ff1e07c/node_modules/@opentelemetry/exporter-trace-otlp-http/build/esm/index.mjs')),
       promise(() => import('../../../../node_modules/.bun/@opentelemetry_sdk-trace-base@2.8.0_460773ef8ff1e07c/node_modules/@opentelemetry/sdk-trace-base/build/esm/index.mjs')),
-      promise(() => import('../../../../_virtual/index5.mjs').then(n => n.i)),
+      promise(() => import('../../../../_virtual/index4.mjs').then(n => n.i)),
       promise(() => import('../../../../node_modules/.bun/@opentelemetry_api@1.9.0/node_modules/@opentelemetry/api/build/esm/index.mjs'))
     ],
     { concurrency: "unbounded" }

@@ -1,3 +1,3 @@
-var commonjs = {};
+var dist = {};
 
-export { commonjs as __exports };
+export { dist as __exports };

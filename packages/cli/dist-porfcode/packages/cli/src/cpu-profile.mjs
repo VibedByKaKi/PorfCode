@@ -7,7 +7,7 @@ import { dropping, take, poll, offerUnsafe } from '../../../node_modules/.bun/ef
 import { FileSystem } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/FileSystem.mjs';
 
 const listen = gen(function* () {
-  const global$1 = yield* Service;
+  const global = yield* Service;
   if (process.platform === "win32") return;
   const signals = yield* dropping(1);
   yield* acquireRelease(
@@ -21,7 +21,7 @@ const listen = gen(function* () {
   yield* gen(function* () {
     yield* take(signals);
     const file = path__default.join(
-      global$1.log,
+      global.log,
       `cpu-${process.pid}-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "")}.cpuprofile`
     );
     yield* run(file, sleep("10 seconds")).pipe(

@@ -1,3 +1,3 @@
-var lib = {};
+var commonjs = {};
 
-export { lib as __exports };
+export { commonjs as __exports };

@@ -14,11 +14,11 @@ const path = makeGlobalNode({ service: Path, layer: layer$1, deps: [] });
 const fetchLayer = (fetch) => effect(
   Fetch,
   gen(function* () {
-    return fetch ? fetch : yield* Fetch;
+    return yield* Fetch;
   })
 );
 const httpFetch = makeGlobalNode({ service: Fetch, layer: fetchLayer(), deps: [] });
-const httpClient = makeGlobalNode({
+makeGlobalNode({
   service: HttpClient,
   layer: effect(
     HttpClient,
@@ -31,4 +31,4 @@ const httpClient = makeGlobalNode({
   deps: [httpFetch]
 });
 
-export { fetchLayer, filesystem, httpClient, httpFetch, path };
+export { fetchLayer, filesystem, httpFetch, path };

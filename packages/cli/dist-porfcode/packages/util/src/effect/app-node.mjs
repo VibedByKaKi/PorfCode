@@ -6,6 +6,5 @@ const tags = tags$1({
   global: []
 });
 const makeGlobalNode = tags.make("global");
-const makeLocationNode = tags.make("location");
 
-export { makeGlobalNode, makeLocationNode, tags };
+export { makeGlobalNode, tags };

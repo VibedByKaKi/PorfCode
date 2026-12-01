@@ -1,3 +1,0 @@
-const file8 = "# location\n\n## GET /api/location\n\nResolve the requested location or the server default location.\n\nReturns: `Location.PublicInfo`\n\n## POST /api/location/reload\n\nShut down and rebuild every loaded location. Pending permissions and forms are cancelled; running sessions continue with fresh services at the next step boundary. Emits location.shutdown for client recovery and responds once all replacement builds settle.\n\nReturns: nothing\n\n## Types\n\n- `Location.PublicInfo`: `{ directory: string; project: { id, directory, canonical } }`\n";
-
-export { file8 as default };

@@ -1,8 +1,8 @@
 import * as LayerNode from "./layer-node.mjs";
 import { track } from '../teardown.mjs';
 import { nominal } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Brand.mjs';
-import { Service as Service$1, get, getOrUndefined, make as make$1 } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Context.mjs';
-import { isLayer, mock, fromBuild, succeed, CurrentMemoMap, provideMerge, empty, suspend, provide, buildWithMemoMap, flatMap, makeMemoMapUnsafe, succeedContext } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Layer.mjs';
+import { Service as Service$1, get } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Context.mjs';
+import { isLayer, mock, fromBuild, succeed, CurrentMemoMap, provideMerge, empty, suspend, provide, buildWithMemoMap, flatMap, makeMemoMapUnsafe } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Layer.mjs';
 import { map, gen, sync } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Effect.mjs';
 import { addFinalizer } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Scope.mjs';
 
@@ -93,40 +93,11 @@ function makeProvider(input, tag) {
     tag
   );
 }
-function unbound(service, tag) {
-  return new NodeValue({ kind: "unbound", name: service.key, service }, tag);
-}
 function group(dependencies) {
   return new GraphValue({ kind: "group", name: "group", dependencies: [...dependencies] });
 }
-function tagged(root, tag, replacements = []) {
-  const targets = replacementTargets(replacements);
-  const seen = /* @__PURE__ */ new Set();
-  const found = [];
-  const visit = (graph) => {
-    if (seen.has(graph)) return;
-    seen.add(graph);
-    const replacement = targets.get(graph);
-    if (replacement && replacement !== graph) return visit(replacement);
-    if (graph instanceof NodeValue && graph.tag === tag) found.push(graph);
-    const definition = graph[GraphTypeId];
-    if (definition.kind !== "unbound") definition.dependencies.forEach(visit);
-  };
-  visit(root);
-  return found;
-}
 function compile(root, options = {}) {
   return compileGraph(root, options.replacements ?? [], options.shared);
-}
-function compileChild(root, options) {
-  const own = options.replacements ?? [];
-  const rejected = own.find((item) => item[ReplacementTypeId].source.tag === options.host.tag);
-  if (rejected) {
-    throw new Error(
-      `Cannot replace ${rejected[ReplacementTypeId].source.name} in a child graph: its host builds ${options.host.tag} nodes`
-    );
-  }
-  return compileGraph(root, [...options.host.replacements ?? [], ...own], void 0, options.host);
 }
 function replacementTargets(replacements) {
   return new Map(
@@ -146,7 +117,6 @@ function compileGraph(root, list, shared, host) {
   const domains = { shared: makeDomain(true), local: makeDomain(false) };
   const stack = [];
   const resolveDefinition = (graph, domain) => {
-    if (host && graph instanceof NodeValue && graph.tag === host.tag) return [borrow(graph, host.context)];
     const replacement = replacements.get(graph);
     if (replacement && replacement !== graph) return resolve(replacement, domain);
     const definition = graph[GraphTypeId];
@@ -211,21 +181,6 @@ function compileGraph(root, list, shared, host) {
     );
   });
 }
-function borrow(node, context) {
-  const service = node[GraphTypeId].service;
-  const value = service && getOrUndefined(context, service);
-  if (service && value === void 0) {
-    throw new Error(`Host context is missing ${node.name}; build it on the host before its children`);
-  }
-  return {
-    name: node.name,
-    // Side-effect-only host nodes (`service === undefined`) already ran on the host and expose no service output.
-    implementation: service ? succeedContext(make$1(service, value)) : empty,
-    dependencies: [],
-    shared: false,
-    borrowed: true
-  };
-}
 function trackRelease(name, scope, build) {
   return gen(function* () {
     let settle = () => {
@@ -254,4 +209,4 @@ function buildContext(layer, memoMap, scope) {
   ).pipe(map(get(BuildResult)));
 }
 
-export { layerNode as LayerNode, compile, compileChild, group, make, tagged, tags, unbound };
+export { compile, group, make, tags };

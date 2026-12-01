@@ -1,3 +1,3 @@
-var negotiator = {exports: {}};
+var rfc3161 = {};
 
-export { negotiator as __module };
+export { rfc3161 as __exports };

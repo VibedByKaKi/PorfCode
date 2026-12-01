@@ -1,7 +1,7 @@
 import * as Global from "./global.mjs";
 import path__default from 'path';
-import Se__default from 'fs';
-import os__default from 'os';
+import require$$0__default from 'fs';
+import os from 'os';
 import { roots } from './global-roots.mjs';
 import { Flock } from './flock.mjs';
 import { makeGlobalNode } from './effect/app-node.mjs';
@@ -13,7 +13,7 @@ const app = "opencode";
 const { data, cache, config, state, tmp } = roots(app);
 const paths = {
   get home() {
-    return process.env.OPENCODE_TEST_HOME ?? os__default.homedir();
+    return process.env.OPENCODE_TEST_HOME ?? os.homedir();
   },
   data,
   bin: path__default.join(cache, "bin"),
@@ -47,11 +47,11 @@ const acquire = (input) => gen(function* () {
   yield* promise(
     () => Promise.all(
       [service.data, service.config, service.state, service.log, service.bin, service.repos, service.tmp].map(
-        (directory) => Se__default.promises.mkdir(directory, { recursive: true })
+        (directory) => require$$0__default.promises.mkdir(directory, { recursive: true })
       )
     )
   );
-  const canonicalTmp = yield* promise(() => Se__default.promises.realpath(service.tmp));
+  const canonicalTmp = yield* promise(() => require$$0__default.promises.realpath(service.tmp));
   return Service.of({ ...service, tmp: input.tmp ?? canonicalTmp });
 });
 const layer = effect(
@@ -61,4 +61,4 @@ const layer = effect(
 const node = makeGlobalNode({ service: Service, layer, deps: [] });
 const layerWith = (input) => effect(Service, acquire(input));
 
-export { global as Global, Path, Service, layerWith, make, node };
+export { Path, Service, layerWith, make, node };

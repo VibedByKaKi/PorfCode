@@ -1,3 +1,3 @@
-var lib = {exports: {}};
+var dist = {};
 
-export { lib as __module };
+export { dist as __exports };

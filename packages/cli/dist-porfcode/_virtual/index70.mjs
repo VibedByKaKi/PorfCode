@@ -1,3 +1,3 @@
-var lib = {exports: {}};
+var build = {};
 
-export { lib as __module };
+export { build as __exports };

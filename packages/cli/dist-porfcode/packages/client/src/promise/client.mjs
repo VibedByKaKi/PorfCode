@@ -1,4 +1,4 @@
-import * as OpenCode from "./client.mjs";
+import * as client from "./client.mjs";
 import { make as make$2 } from '../shared-events.mjs';
 import { make as make$1 } from './generated/client.mjs';
 import { makeRpc } from './rpc.mjs';

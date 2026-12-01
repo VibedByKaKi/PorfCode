@@ -36,9 +36,6 @@ function sanitize(pkg) {
   if (!illegal) return pkg;
   return Array.from(pkg, (char) => illegal.has(char) || char.charCodeAt(0) < 32 ? "_" : char).join("");
 }
-async function isInstallablePackage(pkg) {
-  return await parse(pkg) !== void 0;
-}
 async function parse(pkg) {
   const { default: npa } = await import('../../../_virtual/npa.mjs').then(n => n.n);
   try {
@@ -96,10 +93,10 @@ const layer = effect(
   Service,
   gen(function* () {
     const afs = yield* FSUtil.Service;
-    const global$1 = yield* Service$2;
+    const global = yield* Service$2;
     const fs = yield* FileSystem;
     const flock = yield* EffectFlock.Service;
-    const directory = (pkg, target) => path__default.join(global$1.cache, "npm", key(pkg, target));
+    const directory = (pkg, target) => path__default.join(global.cache, "npm", key(pkg, target));
     const generations = fnUntraced(function* (dir) {
       return yield* fs.readDirectory(dir).pipe(
         orElseSucceed(() => []),
@@ -426,4 +423,4 @@ function isCommit(value) {
   return /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(value ?? "");
 }
 
-export { InstallFailedError, Service, isInstallablePackage, node, sanitize, unsupportedService };
+export { InstallFailedError, Service, node, sanitize, unsupportedService };

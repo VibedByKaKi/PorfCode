@@ -1,3 +1,3 @@
-var src = {};
+var ciInfo = {};
 
-export { src as __exports };
+export { ciInfo as __exports };

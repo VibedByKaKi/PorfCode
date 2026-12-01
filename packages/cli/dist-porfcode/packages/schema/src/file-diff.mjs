@@ -11,7 +11,7 @@ const Info = Struct({
   /** Marks the entry a folder listing adds for itself when it stopped before showing or checking every entry. */
   more: Literal(true).pipe(optional)
 }).annotate({ identifier: "FileDiff.Info" });
-const LegacyInfo = Struct({
+Struct({
   file: String.pipe(optional),
   patch: String.pipe(optional),
   additions: Finite,
@@ -19,4 +19,4 @@ const LegacyInfo = Struct({
   status: Literals(["added", "deleted", "modified"]).pipe(optional)
 }).annotate({ identifier: "FileDiff.LegacyInfo" });
 
-export { Info, LegacyInfo };
+export { Info };

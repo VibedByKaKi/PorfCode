@@ -15,7 +15,6 @@ const Snapshot = ArraySchema(
     removed: Boolean
   })
 ).annotate({ identifier: "InstructionEntry.Snapshot" });
-const MaxValueBytes = 256 * 1024;
 class ValueTooLargeError extends TaggedError()(
   "InstructionEntryValueTooLargeError",
   {
@@ -27,4 +26,4 @@ class ValueTooLargeError extends TaggedError()(
 ) {
 }
 
-export { Info, Key, MaxValueBytes, Snapshot, ValueTooLargeError };
+export { Info, Key, Snapshot, ValueTooLargeError };

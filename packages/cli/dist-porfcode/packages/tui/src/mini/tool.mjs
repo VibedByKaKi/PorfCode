@@ -1,9 +1,7 @@
-import os__default from 'os';
-import path__default from 'path';
+import os from 'os';
 import stripAnsi from '../../../../node_modules/.bun/strip-ansi@7.1.2/node_modules/strip-ansi/index.mjs';
-import { LANGUAGE_EXTENSIONS } from '../util/filetype.mjs';
 import { titlecase } from '../util/locale.mjs';
-import { canonicalToolName, toolDisplayMetadata, toolDisplayContent, primitiveInputSummary, webSearchProviderLabel, finiteNumber } from '../util/tool-display.mjs';
+import { canonicalToolName, toolDisplayContent, toolDisplayMetadata, webSearchProviderLabel, primitiveInputSummary, finiteNumber } from '../util/tool-display.mjs';
 import { formatPath } from '../util/path-format.mjs';
 import { isRecord } from '../util/record.mjs';
 import { parseTodos, todoMarker } from '../util/todo.mjs';
@@ -132,30 +130,10 @@ function toolError(ctx) {
   }
   return ctx.raw.trim();
 }
-function fallbackStart(ctx) {
-  const extra = primitiveInputSummary(ctx.input);
-  if (!extra) {
-    return `⚙ ${ctx.name}`;
-  }
-  return `⚙ ${ctx.name} ${extra}`;
-}
-function fallbackFinal(ctx) {
-  if (ctx.status === "error") {
-    return fail(ctx);
-  }
-  if (ctx.status && ctx.status !== "completed") {
-    return ctx.raw.trim();
-  }
-  const time = span(ctx);
-  if (!time) {
-    return `${ctx.name} completed`;
-  }
-  return `${ctx.name} completed · ${time}`;
-}
 function toolPath(input, opts = {}) {
   return formatPath(input, {
     base: opts.directory ?? process.cwd(),
-    home: opts.home ? os__default.homedir() : void 0,
+    home: opts.home ? os.homedir() : void 0,
     forwardSlashes: true
   });
 }
@@ -535,17 +513,6 @@ function scrollPatchFinal(p) {
 function scrollTaskStart(_) {
   return "";
 }
-function taskResult(output) {
-  if (!output.trim()) {
-    return void 0;
-  }
-  const match = output.match(/<task_result>\s*([\s\S]*?)\s*<\/task_result>/);
-  if (match) {
-    return match[1].trim() || void 0;
-  }
-  const next = output.split("\n").filter((line) => !line.startsWith("task_id:")).join("\n").trim();
-  return next || void 0;
-}
 function scrollTaskFinal(p) {
   if (p.frame.status === "error") {
     return fail(p.frame);
@@ -866,21 +833,6 @@ function frame(part, directory) {
     }
   };
 }
-function toolFrame(commit, raw) {
-  const current = commit.part ? frame(commit.part, commit.directory) : void 0;
-  return {
-    directory: commit.directory,
-    raw,
-    name: canonicalToolName(commit.tool || current?.name || "tool"),
-    input: current?.input ?? {},
-    meta: current?.meta ?? {},
-    state: current?.state ?? {},
-    status: commit.toolState ?? current?.status ?? "",
-    error: (commit.toolError ?? current?.error ?? "").trim(),
-    output: current?.output ?? raw,
-    time: current?.time ?? {}
-  };
-}
 function runShell(p) {
   return {
     icon: "$",
@@ -888,16 +840,6 @@ function runShell(p) {
     mode: "block",
     body: p.frame.status === "completed" ? p.frame.output.trim() : void 0
   };
-}
-function toolView(name) {
-  return rule(name ? canonicalToolName(name) : void 0)?.view ?? {
-    output: true,
-    final: true
-  };
-}
-function toolStructuredFinal(commit) {
-  const state = commit.toolState ?? commit.part?.state.status;
-  return commit.kind === "tool" && commit.phase === "final" && state === "completed" && Boolean(toolView(commit.tool ?? commit.part?.name).snap);
 }
 function toolInlineInfo(part, directory) {
   const ctx = frame(part, directory);
@@ -911,152 +853,5 @@ function toolInlineInfo(part, directory) {
   }
   return fallbackInline(ctx);
 }
-function toolScroll(phase, ctx) {
-  const draw = rule(ctx.name)?.scroll?.[phase];
-  try {
-    if (draw) {
-      return draw(props(ctx));
-    }
-  } catch {
-    if (phase === "start") {
-      return fallbackStart(ctx);
-    }
-    if (phase === "progress") {
-      return ctx.raw;
-    }
-    return fallbackFinal(ctx);
-  }
-  if (phase === "start") {
-    return fallbackStart(ctx);
-  }
-  if (phase === "progress") {
-    return ctx.raw;
-  }
-  return fallbackFinal(ctx);
-}
-function toolSnapshot(commit, raw) {
-  const ctx = toolFrame(commit, raw);
-  const draw = rule(ctx.name)?.snap;
-  if (!draw) {
-    return void 0;
-  }
-  try {
-    return draw(props(ctx));
-  } catch {
-    return void 0;
-  }
-}
-function textBody(content) {
-  if (!content) {
-    return void 0;
-  }
-  return {
-    type: "text",
-    content
-  };
-}
-function markdownBody(content) {
-  if (!content) {
-    return void 0;
-  }
-  return {
-    type: "markdown",
-    content
-  };
-}
-function structuredBody(commit, raw) {
-  const snap = toolSnapshot(commit, raw);
-  if (!snap) {
-    return void 0;
-  }
-  return {
-    type: "structured",
-    snapshot: snap
-  };
-}
-const STRUCTURED_FALLBACK_LENGTH = 4096;
-function structuredFallback(value) {
-  if (Object.keys(value).length === 0) return;
-  const content = JSON.stringify(value, null, 2);
-  if (!content) return;
-  const suffix = "\n… [truncated]";
-  return {
-    type: "code",
-    content: content.length <= STRUCTURED_FALLBACK_LENGTH ? content : content.slice(0, STRUCTURED_FALLBACK_LENGTH - suffix.length) + suffix,
-    filetype: "json"
-  };
-}
-function shellOutput(command, raw) {
-  const body = stripAnsi(raw).replace(/^\n+/, "").replace(/\n+$/, "");
-  if (!body) {
-    return void 0;
-  }
-  if (!command) {
-    return body;
-  }
-  return `
-${body}`;
-}
-function toolEntryBody(commit, raw, options) {
-  if (commit.shell) {
-    if (commit.phase === "start") {
-      return textBody(`$ ${commit.shell.command}`);
-    }
-    if (commit.phase === "progress") {
-      return textBody(shellOutput(commit.shell.command, raw) ?? "");
-    }
-    if (commit.toolState === "error") {
-      const ctx2 = toolFrame(commit, raw);
-      return textBody(toolScroll("final", ctx2));
-    }
-    return void 0;
-  }
-  const ctx = toolFrame(commit, raw);
-  const view = toolView(ctx.name);
-  if (ctx.name === "shell" && commit.phase === "progress" && options?.shellOutput === false) return void 0;
-  if (ctx.name === "subagent") {
-    if (commit.phase === "start") {
-      return void 0;
-    }
-    if (commit.phase === "final" && ctx.status === "completed" && ctx.meta.status !== "running") {
-      const result = taskResult(ctx.output);
-      if (result) {
-        return markdownBody(result);
-      }
-    }
-  }
-  if (commit.phase === "progress" && !view.output) {
-    return void 0;
-  }
-  if (commit.phase === "final") {
-    if (ctx.status === "error") {
-      return textBody(toolScroll("final", ctx));
-    }
-    if (!view.final) {
-      return void 0;
-    }
-    if (ctx.status && ctx.status !== "completed") {
-      return textBody(ctx.raw.trim());
-    }
-    if (toolStructuredFinal(commit)) {
-      return structuredBody(commit, raw) ?? textBody(toolScroll("final", ctx));
-    }
-    if (!rule(ctx.name) && !ctx.output.trim()) {
-      return structuredFallback(ctx.meta) ?? textBody(toolScroll("final", ctx));
-    }
-  }
-  return textBody(toolScroll(commit.phase, ctx));
-}
-function toolFiletype(input) {
-  if (!input) {
-    return void 0;
-  }
-  const ext = path__default.extname(input);
-  const lang = LANGUAGE_EXTENSIONS[ext];
-  if (["typescriptreact", "javascriptreact", "javascript"].includes(lang)) {
-    return "typescript";
-  }
-  return lang;
-}
 
-export { canonicalToolName, normalizeTool, readDisplayText, toolEntryBody, toolFiletype, toolInlineInfo, toolOutputText, toolPath, toolScroll, toolStructuredFinal, toolView };
+export { canonicalToolName, normalizeTool, readDisplayText, toolInlineInfo, toolOutputText, toolPath };

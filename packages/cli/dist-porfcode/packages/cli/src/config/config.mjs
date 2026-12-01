@@ -22,8 +22,8 @@ const layer = effect(
   Service,
   gen(function* () {
     const fs = yield* FileSystem;
-    const global$1 = yield* Service$2;
-    const file = path__default.join(global$1.config, "cli.json");
+    const global = yield* Service$2;
+    const file = path__default.join(global.config, "cli.json");
     const content = process.env.OPENCODE_CLI_CONFIG_CONTENT ? getOrUndefined(decode(parseRecord(process.env.OPENCODE_CLI_CONFIG_CONTENT))) : void 0;
     const readJson = fnUntraced(function* () {
       const text = yield* fs.readFileString(file).pipe(orElseSucceed(() => void 0));
@@ -36,14 +36,14 @@ const layer = effect(
       yield* fs.writeFileString(temp, text, { mode: 384 });
       yield* fs.rename(temp, file);
     });
-    const migrate = run({ file, config: global$1.config, state: global$1.state }).pipe(
+    const migrate = run({ file, config: global.config, state: global.state }).pipe(
       provideService(FileSystem, fs)
     );
     const withLock = (effect) => scoped(
       uninterruptibleMask(
         (restore) => gen(function* () {
           const lock = yield* restore(
-            promise((signal) => Flock.acquire(file, { dir: path__default.join(global$1.state, "locks"), signal }))
+            promise((signal) => Flock.acquire(file, { dir: path__default.join(global.state, "locks"), signal }))
           );
           yield* addFinalizer(() => promise(() => lock.release()));
           return yield* restore(effect);

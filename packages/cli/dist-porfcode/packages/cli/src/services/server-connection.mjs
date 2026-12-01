@@ -63,7 +63,7 @@ function managedService(options) {
     })
   };
 }
-const shutdownPersistentPty = fn("cli.server-connection.shutdown-persistent-pty")(function* (options) {
+fn("cli.server-connection.shutdown-persistent-pty")(function* (options) {
   const endpoint = yield* Service.discover({ ...options, version: void 0 });
   if (!endpoint) return;
   const client$1 = make({ baseUrl: endpoint.url, headers: Service.headers(endpoint) });
@@ -94,4 +94,4 @@ function connectError(endpoint, cause) {
   );
 }
 
-export { resolve, shutdownPersistentPty };
+export { resolve };

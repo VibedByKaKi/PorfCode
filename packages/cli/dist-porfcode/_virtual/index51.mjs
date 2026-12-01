@@ -1,3 +1,3 @@
-var rfc3161 = {};
+var dist = {};
 
-export { rfc3161 as __exports };
+export { dist as __exports };

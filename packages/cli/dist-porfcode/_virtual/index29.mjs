@@ -1,3 +1,3 @@
-var bundle = {};
+var trust = {};
 
-export { bundle as __exports };
+export { trust as __exports };

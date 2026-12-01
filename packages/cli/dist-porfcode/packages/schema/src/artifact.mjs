@@ -19,7 +19,7 @@ const ProviderID = Trim.check(isNonEmpty()).pipe(
 const Capability = Literals(["static", "server-code", "sqlite", "durable-objects"]).annotate({
   identifier: "Artifact.Capability"
 });
-const Provider = Struct({
+Struct({
   id: ProviderID,
   name: String,
   capabilities: ArraySchema(Capability),
@@ -38,18 +38,18 @@ const Info = Struct({
   url: String,
   time: Time
 }).annotate({ identifier: "Artifact.Info" });
-const Content = Struct({
+Struct({
   info: Info,
   files: Record(String, String)
 }).annotate({ identifier: "Artifact.Content" });
-const CreateInput = Struct({
+Struct({
   title: String,
   files: Record(String, String),
   entry: String.pipe(optional),
   provider: ProviderID.pipe(optional),
   sessionID: SessionID.pipe(optional)
 }).annotate({ identifier: "Artifact.CreateInput" });
-const UpdateInput = Struct({
+Struct({
   title: String.pipe(optional),
   files: Record(String, String),
   entry: String.pipe(optional),
@@ -59,6 +59,6 @@ const Updated = ephemeral({
   type: "artifact.updated",
   schema: {}
 });
-const Event = { Updated, Definitions: inventory(Updated) };
+({ Definitions: inventory(Updated) });
 
-export { Capability, Content, CreateInput, Event, ID, Info, Provider, ProviderID, Time, UpdateInput };
+export { Capability, ID, Info, ProviderID, Time };

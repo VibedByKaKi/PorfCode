@@ -10,8 +10,5 @@ const Info = Struct({
     write: Finite
   })
 }).annotate({ identifier: "TokenUsage.Info" });
-function total(tokens) {
-  return tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write;
-}
 
-export { Info, total };
+export { Info };

@@ -114,16 +114,16 @@ const State = Union([
   // A message tells the asker why nobody answered, e.g. a non-interactive client.
   Struct({ status: Literal("cancelled"), message: String.pipe(optional) })
 ]).pipe(toTaggedUnion("status")).annotate({ identifier: "Form.State" });
-const Detail = Struct({
+Struct({
   ...Info.fields,
   state: State
 }).annotate({ identifier: "Form.Detail" });
-const Reply = Struct({
+Struct({
   answer: Answer
 }).annotate({ identifier: "Form.Reply" });
 const Created = ephemeral({ type: "form.created", schema: { form: Info } });
 const Replied = ephemeral({ type: "form.replied", schema: { id: ID, sessionID: String, answer: Answer } });
 const Cancelled = ephemeral({ type: "form.cancelled", schema: { id: ID, sessionID: String } });
-const Event = { Created, Replied, Cancelled, Definitions: inventory(Created, Replied, Cancelled) };
+({ Definitions: inventory(Created, Replied, Cancelled) });
 
-export { Answer, BooleanField, Detail, Event, ExternalField, Field, Fields, ID, Info, IntegerField, Metadata, MultiselectField, NumberField, Option, Reply, State, StringField, Value, When };
+export { Answer, BooleanField, ExternalField, Field, Fields, ID, Info, IntegerField, Metadata, MultiselectField, NumberField, Option, State, StringField, Value, When };

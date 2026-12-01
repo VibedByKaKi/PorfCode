@@ -39,7 +39,7 @@ const Info = Struct({
   time: Time,
   sandboxes: ArraySchema(String)
 }).annotate({ identifier: "Project" });
-const UpdateInput = Struct({
+Struct({
   projectID: ID,
   canonical: optional(AbsolutePath),
   name: optional(String),
@@ -47,6 +47,6 @@ const UpdateInput = Struct({
   commands: optional(Commands)
 }).annotate({ identifier: "Project.UpdateInput" });
 const Updated = ephemeral({ type: "project.updated", schema: Info.fields });
-const Event = { Updated, Definitions: inventory(Updated) };
+({ Definitions: inventory(Updated) });
 
-export { Commands, Event, ID, Icon, Info, Time, UpdateInput, Vcs };
+export { Commands, ID, Icon, Info, Time, Vcs };

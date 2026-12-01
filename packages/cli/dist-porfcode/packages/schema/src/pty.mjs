@@ -31,15 +31,15 @@ const Created = ephemeral({ type: "pty.created", schema: { info: Info } });
 const Updated = ephemeral({ type: "pty.updated", schema: { info: Info } });
 const Exited = ephemeral({ type: "pty.exited", schema: { id: ID, exitCode: NonNegativeInt } });
 const Deleted = ephemeral({ type: "pty.deleted", schema: { id: ID } });
-const Event = { Created, Updated, Exited, Deleted, Definitions: inventory(Created, Updated, Exited, Deleted) };
-const CreateInput = Struct({
+({ Definitions: inventory(Created, Updated, Exited, Deleted) });
+Struct({
   command: optional(String),
   args: optional(ArraySchema(String)),
   cwd: optional(String),
   title: optional(String),
   env: optional(Record(String, String))
 });
-const UpdateInput = Struct({
+Struct({
   title: optional(String),
   size: optional(
     Struct({
@@ -49,4 +49,4 @@ const UpdateInput = Struct({
   )
 });
 
-export { CreateInput, Event, ID, Info, UpdateInput };
+export { ID, Info };

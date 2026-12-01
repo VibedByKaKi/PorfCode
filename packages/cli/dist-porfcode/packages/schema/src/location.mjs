@@ -9,7 +9,7 @@ const Ref = Struct({
   directory: AbsolutePath,
   workspaceID: optional(WorkspaceID)
 }).annotate({ identifier: "Location.Ref" });
-const PublicRef = Struct(omit(Ref.fields, ["workspaceID"])).annotate({
+Struct(omit(Ref.fields, ["workspaceID"])).annotate({
   identifier: "Location.PublicRef"
 });
 class Info extends Class("Location.Info")({
@@ -22,11 +22,8 @@ class Info extends Class("Location.Info")({
   })
 }) {
 }
-const PublicInfo = Struct(omit(Info.fields, ["workspaceID"])).annotate({
+Struct(omit(Info.fields, ["workspaceID"])).annotate({
   identifier: "Location.PublicInfo"
 });
-function response(data) {
-  return Struct({ location: PublicRef, data });
-}
 
-export { Info, PublicInfo, PublicRef, Ref, response };
+export { Info, Ref };

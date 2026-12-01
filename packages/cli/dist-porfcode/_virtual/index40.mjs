@@ -1,3 +1,3 @@
-var tlog = {};
+var dist = {};
 
-export { tlog as __exports };
+export { dist as __exports };

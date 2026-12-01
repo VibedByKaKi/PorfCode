@@ -1,3 +1,3 @@
-var asn1 = {};
+var x509 = {};
 
-export { asn1 as __exports };
+export { x509 as __exports };

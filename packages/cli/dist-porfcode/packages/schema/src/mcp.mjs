@@ -64,7 +64,7 @@ class RemoteConfig extends Class("Mcp.RemoteConfig")({
   })
 }) {
 }
-const ServerConfig = Union([LocalConfig, RemoteConfig]).pipe(toTaggedUnion("type"));
+Union([LocalConfig, RemoteConfig]).pipe(toTaggedUnion("type"));
 const Connected = Struct({ status: Literal("connected") }).annotate({
   identifier: "Mcp.Status.Connected"
 });
@@ -93,7 +93,7 @@ Union([
     error: Struct({ code: Number, message: String })
   })
 ]).annotate({ identifier: "Mcp.SubscriptionStatus" });
-const Server = Struct({
+Struct({
   name: String,
   status: Status,
   // Display title from the connected server's `serverInfo.title`; absent while disconnected or when not provided.
@@ -116,7 +116,7 @@ const ResourceTemplate = Struct({
   description: optional(String),
   mimeType: optional(String)
 }).annotate({ identifier: "Mcp.ResourceTemplate" });
-const ResourceCatalog = Struct({
+Struct({
   resources: ArraySchema(Resource),
   templates: ArraySchema(ResourceTemplate)
 }).annotate({ identifier: "Mcp.ResourceCatalog" });
@@ -134,10 +134,10 @@ const ResourceContentPart = Union([
     mimeType: optional(String)
   })
 ]).pipe(toTaggedUnion("type"), annotate({ identifier: "Mcp.ResourceContentPart" }));
-const ResourceContent = Struct({
+Struct({
   server: String,
   uri: String,
   contents: ArraySchema(ResourceContentPart)
 }).annotate({ identifier: "Mcp.ResourceContent" });
 
-export { LocalConfig, OAuthConfig, Protocol, RemoteConfig, Resource, ResourceCatalog, ResourceContent, ResourceContentPart, ResourceTemplate, Server, ServerConfig, Status, TimeoutConfig };
+export { LocalConfig, OAuthConfig, Protocol, RemoteConfig, Resource, ResourceContentPart, ResourceTemplate, Status, TimeoutConfig };

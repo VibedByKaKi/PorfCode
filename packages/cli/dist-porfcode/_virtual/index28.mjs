@@ -1,3 +1,3 @@
-var dist = {};
+var bundle = {};
 
-export { dist as __exports };
+export { bundle as __exports };

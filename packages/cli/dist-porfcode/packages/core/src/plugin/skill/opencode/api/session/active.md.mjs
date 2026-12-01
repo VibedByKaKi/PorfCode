@@ -1,3 +1,0 @@
-const file14 = "# session/active\n\n## GET /api/session/active\n\nList the sessions whose agent is running right now in this server process. Sessions missing from the result are idle.\n\nReturns: `{ data: Record<string, unknown> }`\n";
-
-export { file14 as default };

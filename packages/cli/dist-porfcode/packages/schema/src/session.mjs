@@ -9,7 +9,7 @@ import { SessionID } from './session-id.mjs';
 import { SessionMetadata } from './session-metadata.mjs';
 import { USD } from './money.mjs';
 import { Ruleset } from './permission.mjs';
-import { Info as Info$1 } from './token-usage.mjs';
+import { Info } from './token-usage.mjs';
 import { Revert } from './session-revert.mjs';
 import { Boundary } from './session-fork.mjs';
 import { Struct, String, Literals, decodeTo, Boolean, optional as optional$1, Union, Null, encodeTo, Literal, fromJsonString, encodeSync, decodeUnknownEffect, brand, annotate, Finite } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Schema.mjs';
@@ -22,7 +22,7 @@ import { isFailure } from '../../../node_modules/.bun/effect@4.1.0/node_modules/
 const ID = SessionID;
 const Metadata = SessionMetadata;
 const ForkBoundary = Boundary;
-const Info = Struct({
+Struct({
   id: ID,
   parentID: ID.pipe(optional),
   fork: Struct({
@@ -33,7 +33,7 @@ const Info = Struct({
   agent: ID$1.pipe(optional),
   model: Ref.pipe(optional),
   cost: USD,
-  tokens: Info$1,
+  tokens: Info,
   /** Outcome of the last completed execution, recorded at `time.idle`. Absent until a run reaches a terminal transition. */
   outcome: Literals(["succeeded", "failed", "interrupted"]).pipe(optional),
   time: Struct({
@@ -82,7 +82,7 @@ const ListFilterFields = {
     description: "Filter by archive state. Use true to return only archived sessions or false to exclude them. Omit to include both."
   }).pipe(optional$1)
 };
-const ListFilter = Struct({
+Struct({
   ...ListFilterFields,
   directory: AbsolutePath.pipe(optional$1),
   project: ID$2.pipe(optional$1),
@@ -101,7 +101,7 @@ const ListCursorInput = Union([
 const ListCursorJson = fromJsonString(ListCursorInput);
 const encodeListCursor = encodeSync(ListCursorJson);
 const decodeListCursor = decodeUnknownEffect(ListCursorJson);
-const ListCursor = String.pipe(
+String.pipe(
   brand("SessionsCursor"),
   annotate({
     identifier: "SessionsCursor",
@@ -119,4 +119,4 @@ const ListCursor = String.pipe(
   })
 );
 
-export { ForkBoundary, ID, Info, ListAnchor, ListCursor, ListFilter, Metadata, Revert };
+export { ForkBoundary, ID, ListAnchor, Metadata, Revert };

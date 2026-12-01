@@ -1,3 +1,3 @@
-var trust = {};
+var dist = {};
 
-export { trust as __exports };
+export { dist as __exports };

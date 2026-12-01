@@ -1,57 +1,3 @@
-function isFormAnswerField(field) {
-  return field.type !== "external";
-}
-function formLabel(field) {
-  return field.title ?? (field.type === "external" ? field.url : field.key);
-}
-function formInitialValues(fields) {
-  return {
-    answers: Object.fromEntries(
-      fields.flatMap(
-        (field) => isFormAnswerField(field) && field.default !== void 0 ? [[field.key, field.default]] : []
-      )
-    ),
-    custom: Object.fromEntries(
-      fields.flatMap((field) => {
-        if (field.type !== "string" || !field.options || !field.custom || typeof field.default !== "string") return [];
-        if (field.options.some((option) => option.value === field.default)) return [];
-        return [[field.key, field.default]];
-      })
-    )
-  };
-}
-function formTextual(field) {
-  if (!field) return false;
-  return field.type === "number" || field.type === "integer" || field.type === "string" && !field.options;
-}
-function formCustom(field) {
-  if (!field) return false;
-  if (field.type === "string" && field.options) return field.custom === true;
-  return field.type === "multiselect" && field.custom === true;
-}
-function formRows(field) {
-  if (!field) return [];
-  if (field.type === "boolean")
-    return [
-      { value: true, label: "Yes" },
-      { value: false, label: "No" }
-    ];
-  const options = field.type === "multiselect" ? field.options : field.type === "string" ? field.options : void 0;
-  if (!options) return [];
-  return options.map((option) => ({
-    value: option.value,
-    label: option.label,
-    description: option.description
-  }));
-}
-function formSelected(field, value) {
-  if (!field || value === void 0 || Array.isArray(value)) return 0;
-  const rows = formRows(field);
-  const index = rows.findIndex((row) => row.value === value);
-  if (index !== -1) return index;
-  if (typeof value === "string" && formCustom(field)) return rows.length;
-  return 0;
-}
 function formValidateValue(field, value) {
   if (value === void 0) return field.required ? "Answer required" : void 0;
   if (field.required && (value === "" || Array.isArray(value) && value.length === 0))
@@ -91,23 +37,6 @@ function formValidateValue(field, value) {
   if (!field.custom && value.some((item) => !field.options.some((option) => option.value === item)))
     return "Select only available options";
 }
-function formDisplayValue(field, value, emptyMultiselect) {
-  if (value === void 0) return "";
-  const label = (item) => formRows(field).find((row) => row.value === item)?.label ?? String(item);
-  if (Array.isArray(value)) return value.length === 0 ? emptyMultiselect : value.map(label).join(", ");
-  return label(value);
-}
-function formToggleMultiselect(value, item) {
-  const values = Array.isArray(value) ? value : [];
-  const index = values.indexOf(item);
-  return index === -1 ? [...values, item] : values.toSpliced(index, 1);
-}
-function formSetMultiselectCustom(value, previous, next) {
-  const values = Array.isArray(value) ? value : [];
-  const index = previous ? values.indexOf(previous) : -1;
-  const current = index === -1 ? [...values] : values.toSpliced(index, 1);
-  return next && !current.includes(next) ? [...current, next] : current;
-}
 function validURL(value) {
   try {
     new URL(value);
@@ -122,4 +51,4 @@ function validDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-export { formCustom, formDisplayValue, formInitialValues, formLabel, formRows, formSelected, formSetMultiselectCustom, formTextual, formToggleMultiselect, formValidateValue, isFormAnswerField };
+export { formValidateValue };

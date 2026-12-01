@@ -282,7 +282,7 @@ const Definitions = {
   "which-key.home": keybind("ctrl+alt+home", "Jump to first which-key binding"),
   "which-key.end": keybind("ctrl+alt+end", "Jump to last which-key binding")
 };
-const KeybindNames = new Set(Object.keys(Definitions));
+new Set(Object.keys(Definitions));
 const KeybindOverrides = Struct(
   Object.fromEntries(
     Object.entries(Definitions).map(([name, item]) => [
@@ -291,34 +291,9 @@ const KeybindOverrides = Struct(
     ])
   )
 ).annotate({ description: "TUI keybinding overrides" });
-const Descriptions = Object.fromEntries(
+Object.fromEntries(
   Object.entries(Definitions).map(([name, item]) => [name, item.description])
 );
-function toBindingConfig(keybinds) {
-  return Object.fromEntries(Object.entries(keybinds));
-}
-const decodeBindingValue = decodeUnknownSync(BindingValueSchema);
-function defaultValue(name) {
-  return Definitions[name].default;
-}
-function parse(keybinds) {
-  const invalid = unknownKeys(keybinds);
-  if (invalid.length) throw new Error(`Unrecognized keybind${invalid.length === 1 ? "" : "s"}: ${invalid.join(", ")}`);
-  return Object.fromEntries(
-    Object.entries(Definitions).map(([name, item]) => {
-      const value = decodeBindingValue(keybinds[name] ?? item.default);
-      return [name, Array.isArray(value) ? value.filter((entry) => entry !== "none") : value];
-    })
-  );
-}
-function unknownKeys(input) {
-  return Object.keys(input).filter((key) => !KeybindNames.has(key));
-}
-function bindingDefaults() {
-  return ({ command, binding }) => {
-    if (binding.desc !== void 0) return;
-    return { desc: Descriptions[command] };
-  };
-}
+decodeUnknownSync(BindingValueSchema);
 
-export { BindingValueSchema, Definitions, Descriptions, KeybindOverrides, LeaderDefault, bindingDefaults, defaultValue, parse, toBindingConfig, unknownKeys };
+export { BindingValueSchema, Definitions, KeybindOverrides, LeaderDefault };

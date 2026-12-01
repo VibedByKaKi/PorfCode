@@ -1,3 +1,3 @@
-var build = {};
+var mimeTypes = {};
 
-export { build as __exports };
+export { mimeTypes as __exports };

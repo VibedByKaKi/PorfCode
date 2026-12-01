@@ -31,7 +31,7 @@ const retain = fnUntraced(function* (directory, role) {
     (target) => target === void 0 ? void_ : fs.remove(target).pipe(ignore)
   );
 });
-const relocate = fnUntraced(function* (directory, destination) {
+fnUntraced(function* (directory, destination) {
   const fs = yield* FileSystem;
   const names = yield* fs.readDirectory(directory).pipe(orElseSucceed(() => []));
   const links = names.filter((name) => pattern.test(name));
@@ -42,15 +42,9 @@ const relocate = fnUntraced(function* (directory, destination) {
     (name) => fs.rename(path__default.join(directory, name), path__default.join(destination, name)).pipe(ignore)
   );
 });
-function installed(home) {
-  const runtime = path__default.basename(process.execPath, path__default.extname(process.execPath)).toLowerCase();
-  if (runtime === "bun" || runtime === "node" || runtime === "nodejs") return false;
-  const executable = path__default.resolve(process.execPath);
-  return executable.split(path__default.sep).includes("node_modules") || /[\\/]winget[\\/]packages[\\/]/i.test(executable) || executable === path__default.resolve(home, ".opencode", "bin", "opencode.exe");
-}
 const alive = (pid) => try_({ try: () => process.kill(pid, 0), catch: (cause) => cause }).pipe(
   as(true),
   catch_((cause) => succeed(!(cause instanceof Error && "code" in cause && cause.code === "ESRCH")))
 );
 
-export { installed, relocate, retain };
+export { retain };

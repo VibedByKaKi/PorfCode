@@ -6,23 +6,23 @@ const Branch = Struct({
   current: optional(String),
   default: optional(String)
 }).annotate({ identifier: "Vcs.Branch" });
-const Info = Struct({
+Struct({
   provider: optional(String),
   branch: Branch
 }).annotate({ identifier: "Vcs.Info" });
-const BranchList = ArraySchema(String).annotate({ identifier: "Vcs.BranchList" });
-const Base = Struct({
+ArraySchema(String).annotate({ identifier: "Vcs.BranchList" });
+Struct({
   name: String,
   ref: String,
   source: Literals(["reflog", "default"])
 }).annotate({ identifier: "Vcs.Base" });
 const Mode = Literals(["working", "branch", "committed"]).annotate({ identifier: "Vcs.Mode" });
-const Untracked = Literals(["files", "folders"]).annotate({ identifier: "Vcs.Untracked" });
-const FileStatus = Struct({
+Literals(["files", "folders"]).annotate({ identifier: "Vcs.Untracked" });
+Struct({
   file: String,
   additions: NonNegativeInt,
   deletions: NonNegativeInt,
   status: Literals(["added", "deleted", "modified"])
 }).annotate({ identifier: "Vcs.FileStatus" });
 
-export { Base, Branch, BranchList, FileStatus, Info, Mode, Untracked };
+export { Branch, Mode };

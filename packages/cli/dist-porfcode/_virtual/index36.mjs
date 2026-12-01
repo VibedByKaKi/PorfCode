@@ -1,3 +1,3 @@
-var dist = {};
+var key = {};
 
-export { dist as __exports };
+export { key as __exports };

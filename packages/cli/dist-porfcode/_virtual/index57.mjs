@@ -1,3 +1,3 @@
-var encodings = {};
+var src = {exports: {}};
 
-export { encodings as __exports };
+export { src as __module };

@@ -1,7 +1,7 @@
 import { cancel as De, log as T, outro as Fe } from '../../../../node_modules/.bun/@clack_prompts@1.0.0-alpha.1/node_modules/@clack/prompts/dist/index.mjs';
 import { errorMessage } from '../util/error.mjs';
 import { isCancel as Vu } from '../../../../node_modules/.bun/@clack_core@1.0.0-alpha.1/node_modules/@clack/core/dist/index.mjs';
-import { onInterrupt, sync, catchIf, catch as catch_, void as void_, fail, tryPromise, flatMap, succeed, fn, promise, ignore } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Effect.mjs';
+import { onInterrupt, sync, catchIf, catch as catch_, void as void_, fail, fn, promise, tryPromise, ignore, flatMap, succeed } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Effect.mjs';
 
 const cancelled = Symbol("cancelled");
 function prompt(run) {

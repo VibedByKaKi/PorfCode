@@ -36,15 +36,36 @@ const selfNamespace = {
     for (const chunk of Object.values(bundle)) {
       const name = chunk.type === "chunk" && chunk.facadeModuleId ? selfNamespaces.get(chunk.facadeModuleId) : undefined
       if (!name || !chunk.code) continue
-      chunk.code = `import * as ${name} from "./${path.basename(chunk.fileName)}";\n${chunk.code}`
+      // Rollup may export the namespace under another local name, as in `export { global as Global }`. A local named
+      // `global` would shadow the global object, so that one is renamed.
+      const local = new RegExp(`\\b(\\w+) as ${name}\\b`).exec(chunk.code)?.[1] ?? name
+      const safe = local === "global" ? `__porfcode_ns_${name}` : local
+      if (safe !== local) chunk.code = chunk.code.replace(new RegExp(`\\b${local} as ${name}\\b`), `${safe} as ${name}`)
+      chunk.code = `import * as ${safe} from "./${path.basename(chunk.fileName)}";\n${chunk.code}`
     }
+  },
+}
+
+// Porffor segfaults while rendering C once its output passes roughly 107 MB. The Effect CLI framework alone is 104 MB,
+// so only a few command handlers fit. Every other handler resolves to src/porfcode-disabled.ts, which fails when run.
+const enabled = (process.env.PORFCODE_ENABLED_COMMANDS ?? "models run auth/account auth/form auth/shared auth/list auth/login auth/logout auth/switch auth/export auth/import").split(" ")
+const handlers = new Bun.Glob("**/*.ts").scanSync(path.resolve(import.meta.dirname, "../src/commands/handlers"))
+const disabled = [...handlers].map((file) => file.replace(/\.ts$/, "")).filter((name) => !name.endsWith(".test") && !enabled.includes(name))
+const disabledHandlers = {
+  name: "porfcode:disabled-handlers",
+  enforce: "pre" as const,
+  resolveId(source: string) {
+    const match = /\/commands\/handlers\/(.+)$/.exec(source)
+    if (match && disabled.includes(match[1]!)) return path.resolve(import.meta.dirname, "../src/porfcode-disabled.ts")
   },
 }
 
 const alias = stubbed.map((name) => ({ find: new RegExp(`^(node:)?${name}$`), replacement: path.join(shims, `${name}.mjs`) }))
 const resolve = config.resolve as { alias: unknown[] }
 config.resolve = { ...resolve, alias: [...alias, ...resolve.alias] } as typeof config.resolve
-config.plugins = [selfNamespace, ...(config.plugins ?? [])]
+// upstream's simulation-graph check insists on modules that only the disabled commands reach
+const plugins = (config.plugins ?? []).flat().filter((plugin) => !plugin || (plugin as { name?: string }).name !== "opencode:simulation-graph")
+config.plugins = [disabledHandlers, selfNamespace, ...plugins]
 config.build = {
   ...config.build,
   outDir: outdir,

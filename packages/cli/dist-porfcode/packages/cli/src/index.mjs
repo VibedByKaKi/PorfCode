@@ -39,11 +39,11 @@ const set = args.findIndex((arg, index) => arg === "service" && args[index + 1] 
 const kept = set === -1 ? args.length : set + (args[set + 2] === "env" ? 4 : 3);
 const loggedArgs = args.map((arg, index) => index < kept ? arg : "<redacted>");
 const Handlers = handlers(Commands, {
-  $: () => import('./commands/handlers/default.mjs'),
-  upgrade: () => import('./commands/handlers/upgrade.mjs'),
-  uninstall: () => import('./commands/handlers/uninstall.mjs'),
-  acp: () => import('./commands/handlers/acp.mjs'),
-  api: () => import('./commands/handlers/api.mjs'),
+  $: () => import('./porfcode-disabled.mjs'),
+  upgrade: () => import('./porfcode-disabled.mjs'),
+  uninstall: () => import('./porfcode-disabled.mjs'),
+  acp: () => import('./porfcode-disabled.mjs'),
+  api: () => import('./porfcode-disabled.mjs'),
   auth: {
     list: () => import('./commands/handlers/auth/list.mjs'),
     login: () => import('./commands/handlers/auth/login.mjs'),
@@ -54,51 +54,51 @@ const Handlers = handlers(Commands, {
   },
   login: () => import('./commands/handlers/auth/login.mjs'),
   debug: {
-    agents: () => import('./commands/handlers/debug/agents.mjs'),
-    config: () => import('./commands/handlers/debug/config.mjs'),
-    "heap-dump": () => import('./commands/handlers/debug/heap-dump.mjs'),
-    paths: () => import('./commands/handlers/debug/paths.mjs')
+    agents: () => import('./porfcode-disabled.mjs'),
+    config: () => import('./porfcode-disabled.mjs'),
+    "heap-dump": () => import('./porfcode-disabled.mjs'),
+    paths: () => import('./porfcode-disabled.mjs')
   },
   mcp: {
-    list: () => import('./commands/handlers/mcp/list.mjs'),
-    add: () => import('./commands/handlers/mcp/add.mjs'),
-    auth: () => import('./commands/handlers/mcp/auth.mjs'),
-    logout: () => import('./commands/handlers/mcp/logout.mjs')
+    list: () => import('./porfcode-disabled.mjs'),
+    add: () => import('./porfcode-disabled.mjs'),
+    auth: () => import('./porfcode-disabled.mjs'),
+    logout: () => import('./porfcode-disabled.mjs')
   },
   plugin: {
-    list: () => import('./commands/handlers/plugin/list.mjs'),
-    add: () => import('./commands/handlers/plugin/add.mjs'),
-    check: () => import('./commands/handlers/plugin/check.mjs'),
-    update: () => import('./commands/handlers/plugin/update.mjs'),
-    remove: () => import('./commands/handlers/plugin/remove.mjs')
+    list: () => import('./porfcode-disabled.mjs'),
+    add: () => import('./porfcode-disabled.mjs'),
+    check: () => import('./porfcode-disabled.mjs'),
+    update: () => import('./porfcode-disabled.mjs'),
+    remove: () => import('./porfcode-disabled.mjs')
   },
   models: () => import('./commands/handlers/models.mjs'),
-  stats: () => import('./commands/handlers/stats.mjs'),
-  mini: () => import('./commands/handlers/mini.mjs'),
+  stats: () => import('./porfcode-disabled.mjs'),
+  mini: () => import('./porfcode-disabled.mjs'),
   run: () => import('./commands/handlers/run.mjs'),
   machine: {
-    add: () => import('./commands/handlers/machine/add.mjs'),
-    list: () => import('./commands/handlers/machine/list.mjs'),
-    remove: () => import('./commands/handlers/machine/remove.mjs')
+    add: () => import('./porfcode-disabled.mjs'),
+    list: () => import('./porfcode-disabled.mjs'),
+    remove: () => import('./porfcode-disabled.mjs')
   },
-  pair: () => import('./commands/handlers/pair.mjs'),
-  reload: () => import('./commands/handlers/reload.mjs'),
+  pair: () => import('./porfcode-disabled.mjs'),
+  reload: () => import('./porfcode-disabled.mjs'),
   session: {
-    list: () => import('./commands/handlers/session/list.mjs'),
-    delete: () => import('./commands/handlers/session/delete.mjs'),
-    export: () => import('./commands/handlers/session/export.mjs'),
-    import: () => import('./commands/handlers/session/import.mjs')
+    list: () => import('./porfcode-disabled.mjs'),
+    delete: () => import('./porfcode-disabled.mjs'),
+    export: () => import('./porfcode-disabled.mjs'),
+    import: () => import('./porfcode-disabled.mjs')
   },
   service: {
-    start: () => import('./commands/handlers/service/start.mjs'),
-    restart: () => import('./commands/handlers/service/restart.mjs'),
-    status: () => import('./commands/handlers/service/status.mjs'),
-    stop: () => import('./commands/handlers/service/stop.mjs'),
-    get: () => import('./commands/handlers/service/get.mjs'),
-    set: () => import('./commands/handlers/service/set.mjs'),
-    unset: () => import('./commands/handlers/service/unset.mjs')
+    start: () => import('./porfcode-disabled.mjs'),
+    restart: () => import('./porfcode-disabled.mjs'),
+    status: () => import('./porfcode-disabled.mjs'),
+    stop: () => import('./porfcode-disabled.mjs'),
+    get: () => import('./porfcode-disabled.mjs'),
+    set: () => import('./porfcode-disabled.mjs'),
+    unset: () => import('./porfcode-disabled.mjs')
   },
-  serve: () => import('./commands/handlers/serve.mjs')
+  serve: () => import('./porfcode-disabled.mjs')
 });
 gen(function* () {
   yield* listen;

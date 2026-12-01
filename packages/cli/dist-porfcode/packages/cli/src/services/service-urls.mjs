@@ -7,12 +7,9 @@ function parseServerURL(value) {
     throw new Error("Invalid server URL");
   return url.href.replace(/\/+$/, "");
 }
-const serverURLs = fnUntraced(function* (client, url) {
+fnUntraced(function* (client, url) {
   if (isSome(url)) return [url.value];
   return (yield* tryPromise(() => client.server.info())).urls;
 });
-function isLoopback(hostname) {
-  return hostname === "localhost" || hostname.endsWith(".localhost") || hostname.startsWith("127.") || hostname === "[::1]";
-}
 
-export { isLoopback, parseServerURL, serverURLs };
+export { parseServerURL };

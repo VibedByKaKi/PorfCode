@@ -1,3 +1,3 @@
-var mimeTypes = {};
+var lib = {exports: {}};
 
-export { mimeTypes as __exports };
+export { lib as __module };

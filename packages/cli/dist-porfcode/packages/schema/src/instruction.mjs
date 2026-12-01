@@ -11,7 +11,7 @@ const Hash = String.check(isPattern(/^[a-f0-9]{64}$/u)).pipe(
 );
 const Values = Record(Key, Hash);
 const Removed = Literal("removed");
-const removed = Removed.make("removed");
+Removed.make("removed");
 const Delta = Record(String, Union([Hash, Removed]));
 
-export { Delta, Hash, Key, Removed, Values, removed };
+export { Delta, Hash, Key, Removed, Values };

@@ -72,51 +72,5 @@ function ephemeral(input) {
 function inventory(...definitions) {
   return Object.freeze(definitions);
 }
-function latest(definitions) {
-  return readonlyMap(
-    definitions.reduce((result, definition) => {
-      const existing = result.get(definition.type);
-      if (!existing) {
-        result.set(definition.type, definition);
-        return result;
-      }
-      if (definition.durable && existing.durable && definition.durable.version !== existing.durable.version) {
-        if (definition.durable.version > existing.durable.version) result.set(definition.type, definition);
-        return result;
-      }
-      if (definition !== existing) throw new Error(`Duplicate latest event definition for ${definition.type}`);
-      return result;
-    }, /* @__PURE__ */ new Map())
-  );
-}
-function versionedType(type, version) {
-  return `${type}.${version}`;
-}
-function durableMap(definitions) {
-  return readonlyMap(
-    definitions.reduce((result, definition) => {
-      if (definition.durability !== "durable") return result;
-      const key = versionedType(definition.type, definition.durable.version);
-      if (result.has(key)) throw new Error(`Duplicate durable event definition for ${key}`);
-      result.set(key, definition);
-      return result;
-    }, /* @__PURE__ */ new Map())
-  );
-}
-function readonlyMap(map) {
-  const result = Object.freeze({
-    get size() {
-      return map.size;
-    },
-    entries: () => map.entries(),
-    forEach: (callback, thisArg) => map.forEach((value, key) => callback.call(thisArg, value, key, result)),
-    get: (key) => map.get(key),
-    has: (key) => map.has(key),
-    keys: () => map.keys(),
-    values: () => map.values(),
-    [Symbol.iterator]: () => map[Symbol.iterator]()
-  });
-  return result;
-}
 
-export { ID, Seq, Version, durable, durableMap, ephemeral, inventory, latest, versionedType };
+export { ID, Seq, Version, durable, ephemeral, inventory };

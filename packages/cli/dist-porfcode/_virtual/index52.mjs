@@ -1,3 +1,3 @@
-var x509 = {};
+var util = {};
 
-export { x509 as __exports };
+export { util as __exports };

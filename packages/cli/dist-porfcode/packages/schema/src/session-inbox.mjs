@@ -58,7 +58,7 @@ const Compaction = Struct({ ...Enqueued, ...CompactionItem.fields }).annotate({
   identifier: "Session.Inbox.Compaction"
 });
 const Move = Struct({ ...Enqueued, ...MoveItem.fields }).annotate({ identifier: "Session.Inbox.Move" });
-const Info = Union([User, Synthetic, Compaction, Move]).pipe(
+Union([User, Synthetic, Compaction, Move]).pipe(
   toTaggedUnion("type"),
   annotate({ identifier: "Session.Inbox.Info" })
 );
@@ -67,4 +67,4 @@ Union([MediaUser, Synthetic, Compaction, Move]).pipe(
   annotate({ identifier: "Session.Inbox.MediaInfo" })
 );
 
-export { Compaction, CompactionPayload, Delivery, Info, Item, MediaUser, MediaUserPayload, Move, MovePayload, Synthetic, SyntheticPayload, User, UserPayload };
+export { Compaction, CompactionPayload, Delivery, Item, MediaUser, MediaUserPayload, Move, MovePayload, Synthetic, SyntheticPayload, User, UserPayload };

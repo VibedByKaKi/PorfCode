@@ -1,3 +1,3 @@
-var util = {};
+var negotiator = {exports: {}};
 
-export { util as __exports };
+export { negotiator as __module };

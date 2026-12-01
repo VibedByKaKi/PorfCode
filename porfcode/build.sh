@@ -19,7 +19,8 @@ done
 $CXX -std=c++20 -fno-rtti -O2 $M -DUWS_NO_ZLIB -DUWS_HTTPRESPONSE_NO_WRITEMARK $DEFS -DPORF_UWS_SSL \
   -Iuws/src -I$US $EXTRA -c uws/porf_uws.cpp -o obj/porf_uws.o
 $CXX -std=c++20 -O2 $M -c ada/ada.cpp -o obj/ada.o
-$CC -O1 $M -w -I ada $EXTRA -c porfcode.c -o obj/porfcode.o
+# porfcode.c is over 100 MB. -O0 keeps compiler memory and time within what a runner has.
+$CC -O0 -g0 $M -w -I ada $EXTRA -c porfcode.c -o obj/porfcode.o
 
 $CXX $LDFLAGS obj/*.o -o "$OUT" $LIBS -lm -lpthread
 strip "$OUT"

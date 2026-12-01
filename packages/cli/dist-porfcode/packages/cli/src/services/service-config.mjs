@@ -1,18 +1,18 @@
 import * as ServiceConfig from "./service-config.mjs";
-import { Service as Service$1 } from '../../../util/src/global.mjs';
+import { Service } from '../../../util/src/global.mjs';
 import { OPENCODE_VERSION as version, OPENCODE_CHANNEL as channel } from '../version.mjs';
 import { Hash } from '../../../util/src/hash.mjs';
-import { Service } from '../../../client/src/effect/service.mjs';
+import { Service as Service$1 } from '../../../client/src/effect/service.mjs';
 import { randomBytes } from 'crypto';
 import path__default from 'path';
 import { selfCommand } from '../util/process.mjs';
 import { ensure } from './remote-tunnel.mjs';
-import { fn, fnUntraced, forEach, catchIf, undefined as undefined_, retry, gen, option, ignore } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Effect.mjs';
+import { fn, catchIf, undefined as undefined_, fnUntraced, gen, option, ignore, retry, forEach } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Effect.mjs';
 import { isSuccess, isFailure } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Result.mjs';
 import { isNone } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Option.mjs';
-import { spaced } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Schedule.mjs';
 import { FileSystem } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/FileSystem.mjs';
-import { decodeUnknownResult, fromJsonString, decodeUnknownOption, Struct, Boolean, TaggedError, String as String$1, decodeUnknownEffect, optional, Record, Array as ArraySchema, Int, isGreaterThanOrEqualTo, isLessThanOrEqualTo, Literal } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Schema.mjs';
+import { decodeUnknownResult, fromJsonString, decodeUnknownOption, Struct, Boolean, TaggedError, String as String$1, optional, Record, Array as ArraySchema, Int, isGreaterThanOrEqualTo, isLessThanOrEqualTo, Literal, decodeUnknownEffect } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Schema.mjs';
+import { spaced } from '../../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Schedule.mjs';
 
 const Info = Struct({
   disabled: optional(Boolean),
@@ -41,20 +41,10 @@ const decodeInfo = decodeUnknownResult(fromJsonString(Info));
 const decodeLegacy = decodeUnknownOption(
   fromJsonString(Struct({ ...Info.fields, remote: Boolean }))
 );
-const decodeRegistration = decodeUnknownEffect(fromJsonString(Service.Info));
+const decodeRegistration = decodeUnknownEffect(fromJsonString(Service$1.Info));
 function filename(channel$1 = channel) {
   if (channel$1 === "latest" || channel$1 === "dev" || channel$1 === "beta" || channel$1 === "next") return "service.json";
   return `service-${channel$1.replace(/[^a-zA-Z0-9._-]/g, "-")}.json`;
-}
-function defaultPort(channel$1 = channel, platform = process.platform) {
-  const port = channelPort(channel$1);
-  if (platform === "win32" && port >= 32768) return 28672 | port & 4095;
-  return port;
-}
-function channelPort(channel) {
-  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return 49374;
-  if (channel === "local") return 49375;
-  return 1e4 + Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 5e4;
 }
 function legacyFilename(channel$1 = channel) {
   if (channel$1 === "latest" || channel$1 === "local") return;
@@ -90,19 +80,19 @@ function configKey(key) {
 }
 const paths = gen(function* () {
   const fs = yield* FileSystem;
-  const global$1 = yield* Service$1;
+  const global = yield* Service;
   const name = filename();
   const legacy = legacyFilename();
-  const file = path__default.join(global$1.state, name);
+  const file = path__default.join(global.state, name);
   return {
     fs,
     file,
-    legacyConfigFile: legacy ? path__default.join(global$1.config, legacy) : void 0,
+    legacyConfigFile: legacy ? path__default.join(global.config, legacy) : void 0,
     legacyRegistrationFiles: [
-      ...legacy ? [path__default.join(global$1.state, legacy)] : [],
-      ...name !== "service.json" && channel !== "local" ? [path__default.join(global$1.state, "service.json")] : []
+      ...legacy ? [path__default.join(global.state, legacy)] : [],
+      ...name !== "service.json" && channel !== "local" ? [path__default.join(global.state, "service.json")] : []
     ],
-    configFile: path__default.join(global$1.config, name)
+    configFile: path__default.join(global.config, name)
   };
 });
 function processEnv(env) {
@@ -161,7 +151,7 @@ const password = fn("cli.service-config.password")(function* (value) {
   yield* write({ ...existing, password: next });
   return next;
 });
-const acceptRemote = fn("cli.service-config.accept-remote")(function* () {
+fn("cli.service-config.accept-remote")(function* () {
   yield* write({ ...yield* read(), remoteAccepted: true });
 });
 const disableRemote = fnUntraced(function* () {
@@ -175,7 +165,7 @@ const remote = fn("cli.service-config.remote")(function* () {
   yield* write({ ...existing, remote: { route: next } });
   return next;
 });
-const get = fn("cli.service-config.get")(function* (key, name) {
+fn("cli.service-config.get")(function* (key, name) {
   if (key === void 0) {
     const { password: _password, ...safe } = yield* read();
     return JSON.stringify(safe.remote === void 0 ? safe : { ...safe, remote: {} }, null, 2);
@@ -208,14 +198,14 @@ const get = fn("cli.service-config.get")(function* (key, name) {
     }
   }
 });
-const set = fn("cli.service-config.set")(function* (key, value, nestedValue) {
+fn("cli.service-config.set")(function* (key, value, nestedValue) {
   const selected = configKey(key);
   if (selected !== "env" && nestedValue !== void 0)
     throw new Error(`Usage: opencode service set ${selected} <value>`);
   switch (selected) {
     case "disabled": {
       if (value !== "true" && value !== "false") throw new Error("Disabled must be true or false");
-      if (value === "true") yield* Service.stop(yield* options());
+      if (value === "true") yield* Service$1.stop(yield* options());
       yield* write({ ...yield* read(), disabled: value === "true" });
       return;
     }
@@ -223,7 +213,7 @@ const set = fn("cli.service-config.set")(function* (key, value, nestedValue) {
       if (value !== "true" && value !== "false") throw new Error("Remote must be true or false");
       const stopOptions = yield* options();
       if (value === "true") yield* ensure();
-      yield* Service.stop(stopOptions);
+      yield* Service$1.stop(stopOptions);
       if (value === "true") {
         yield* remote();
         return;
@@ -232,25 +222,25 @@ const set = fn("cli.service-config.set")(function* (key, value, nestedValue) {
       return;
     }
     case "hostname": {
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       yield* write({ ...yield* read(), hostname: value });
       return;
     }
     case "port": {
       const port = Number(value);
       if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       yield* write({ ...yield* read(), port });
       return;
     }
     case "password": {
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       yield* password(value);
       return;
     }
     case "env": {
       if (nestedValue === void 0) throw new Error("Usage: opencode service set env <key> <value>");
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       const existing = yield* read();
       yield* write({ ...existing, env: { ...existing.env, [value]: nestedValue } });
       return;
@@ -262,13 +252,13 @@ const set = fn("cli.service-config.set")(function* (key, value, nestedValue) {
         return !url || url.protocol !== "http:" && url.protocol !== "https:" || url.origin !== origin;
       }))
         throw new Error("CORS must be a comma-separated list of HTTP(S) origins without paths or trailing slashes");
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       yield* write({ ...yield* read(), cors });
       return;
     }
   }
 });
-const unset = fn("cli.service-config.unset")(function* (key, name) {
+fn("cli.service-config.unset")(function* (key, name) {
   const selected = configKey(key);
   if (selected !== "env" && name !== void 0) throw new Error(`Usage: opencode service unset ${selected}`);
   switch (selected) {
@@ -278,31 +268,31 @@ const unset = fn("cli.service-config.unset")(function* (key, name) {
       return;
     }
     case "remote": {
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       yield* disableRemote();
       return;
     }
     case "hostname": {
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       const { hostname: _hostname, ...next } = yield* read();
       yield* write(next);
       return;
     }
     case "port": {
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       const { port: _port, ...next } = yield* read();
       yield* write(next);
       return;
     }
     case "password": {
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       const { password: _password, ...next } = yield* read();
       yield* write(next);
       return;
     }
     case "env": {
       if (name === void 0) throw new Error("Usage: opencode service unset env <key>");
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       const existing = yield* read();
       const { [name]: _removed, ...env } = existing.env ?? {};
       const { env: _existingEnv, ...rest } = existing;
@@ -310,7 +300,7 @@ const unset = fn("cli.service-config.unset")(function* (key, name) {
       return;
     }
     case "cors": {
-      yield* Service.stop(yield* options());
+      yield* Service$1.stop(yield* options());
       const { cors: _cors, ...next } = yield* read();
       yield* write(next);
       return;
@@ -318,4 +308,4 @@ const unset = fn("cli.service-config.unset")(function* (key, name) {
   }
 });
 
-export { Info, InvalidError, acceptRemote, defaultPort, filename, get, legacyFilename, migrateConfig, migrateRegistration, options, password, processEnv, read, registrationFile, remote, set, unset, versionBelongsToChannel };
+export { Info, InvalidError, filename, legacyFilename, migrateConfig, migrateRegistration, options, password, processEnv, read, registrationFile, remote, versionBelongsToChannel };

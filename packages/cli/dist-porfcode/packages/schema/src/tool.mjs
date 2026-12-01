@@ -10,7 +10,7 @@ const Freeform = Union([
 const FreeformFormat = Literals(Freeform.members.map((member) => member.fields.type.literal)).annotate({
   identifier: "Tool.FreeformFormat"
 });
-const CallID = String.pipe(brand("Tool.CallID"));
+String.pipe(brand("Tool.CallID"));
 class Error extends TaggedError()("Tool.Error", {
   message: String,
   error: optional(Defect()),
@@ -29,4 +29,4 @@ const FileContent = Struct({
 }).annotate({ identifier: "Tool.FileContent" });
 const Content = Union([TextContent, FileContent]).pipe(toTaggedUnion("type")).annotate({ identifier: "Tool.Content" });
 
-export { CallID, Content, Error, FileContent, Freeform, FreeformFormat, TextContent };
+export { Content, Error, FileContent, Freeform, FreeformFormat, TextContent };

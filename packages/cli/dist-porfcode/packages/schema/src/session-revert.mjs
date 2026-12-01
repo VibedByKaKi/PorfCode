@@ -50,7 +50,7 @@ const PersistedLegacy = RevertV1.pipe(
     })
   )
 );
-const PersistedRevert = Union([PersistedCurrent, PersistedLegacy]).pipe(
+Union([PersistedCurrent, PersistedLegacy]).pipe(
   toTaggedUnion("source"),
   decodeTo(
     toType(Revert),
@@ -79,4 +79,4 @@ const PersistedRevert = Union([PersistedCurrent, PersistedLegacy]).pipe(
   annotate({ identifier: "Session.Revert.Persisted" })
 );
 
-export { PersistedRevert, Revert, RevertV1 };
+export { Revert, RevertV1 };

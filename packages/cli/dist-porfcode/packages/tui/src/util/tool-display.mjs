@@ -1,5 +1,3 @@
-import { isRecord } from './record.mjs';
-
 function canonicalToolName(name) {
   if (name === "bash") return "shell";
   if (name === "task") return "subagent";
@@ -17,20 +15,6 @@ function primitiveInputSummary(input, omit = []) {
   });
   if (entries.length === 0) return "";
   return `[${entries.map(([key, value]) => `${key}=${String(value)}`).join(", ")}]`;
-}
-function executeCalls(value) {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((call) => {
-    if (!isRecord(call)) return [];
-    const tool = call.tool;
-    const status = call.status;
-    if (typeof tool !== "string" || status !== "running" && status !== "completed" && status !== "error") return [];
-    return [{ tool, status, input: isRecord(call.input) ? call.input : void 0 }];
-  });
-}
-function executeCallSummary(call) {
-  const args = primitiveInputSummary(call.input ?? {}).replace(/\s+/g, " ");
-  return `${call.tool}${args ? ` ${args}` : ""}`;
 }
 function webSearchProviderName(provider) {
   if (typeof provider !== "string" || !provider) return "";
@@ -53,4 +37,4 @@ function toolDisplayContent(state) {
   return state.content ?? [];
 }
 
-export { canonicalToolName, executeCallSummary, executeCalls, finiteNumber, primitiveInputSummary, toolDisplayContent, toolDisplayMetadata, webSearchProviderLabel, webSearchProviderName };
+export { canonicalToolName, finiteNumber, primitiveInputSummary, toolDisplayContent, toolDisplayMetadata, webSearchProviderLabel, webSearchProviderName };

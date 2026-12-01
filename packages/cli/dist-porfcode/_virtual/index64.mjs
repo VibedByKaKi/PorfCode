@@ -1,3 +1,3 @@
-var utils = {};
+var dist = {};
 
-export { utils as __exports };
+export { dist as __exports };

@@ -1,5 +1,5 @@
 import path__default from 'path';
-import os__default from 'os';
+import os from 'os';
 import { randomUUID } from 'crypto';
 import { FSUtil } from './fs-util.mjs';
 import { Service, node } from './global.mjs';
@@ -67,10 +67,10 @@ var EffectFlock;
   const layer = effect(
     Service$2,
     gen(function* () {
-      const global$1 = yield* Service;
+      const global = yield* Service;
       const fs = yield* FSUtil.Service;
-      const lockRoot = path__default.join(global$1.state, "locks");
-      const hostname = os__default.hostname();
+      const lockRoot = path__default.join(global.state, "locks");
+      const hostname = os.hostname();
       const ensuredDirs = /* @__PURE__ */ new Set();
       const safeStat = (file) => fs.stat(file).pipe(
         catchIf(isPathGone, () => void_),

@@ -14,12 +14,5 @@ function todoMarker(status, ascii = false) {
   if (status === "cancelled") return "[-]";
   return "[ ]";
 }
-function sessionTodos(messages, boundary) {
-  const boundaryIndex = boundary ? messages.findIndex((message) => message.id === boundary) : -1;
-  const tool = messages.slice(0, boundaryIndex === -1 ? messages.length : boundaryIndex).flatMap((message) => message.type === "assistant" ? message.content : []).findLast(
-    (item) => item.type === "tool" && item.name === "todowrite" && item.state.status === "completed"
-  );
-  return parseTodos(tool?.state.input.todos);
-}
 
-export { parseTodos, sessionTodos, todoMarker };
+export { parseTodos, todoMarker };

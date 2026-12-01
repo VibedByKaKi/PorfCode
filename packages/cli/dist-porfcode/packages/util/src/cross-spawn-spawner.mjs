@@ -3,7 +3,7 @@ import { isArrayNonEmpty } from '../../../node_modules/.bun/effect@4.1.0/node_mo
 import { makeHandle, ExitCode, ProcessId, make as make$2, ChildProcessSpawner } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/process/ChildProcessSpawner.mjs';
 import * as childProcess from 'node:child_process';
 import { PassThrough } from 'node:stream';
-import launch from '../../../_virtual/index4.mjs';
+import launch from '../../../_virtual/index5.mjs';
 import { makeGlobalNode } from './effect/app-node.mjs';
 import { filesystem, path } from './effect/app-node-platform.mjs';
 import { track } from './teardown.mjs';

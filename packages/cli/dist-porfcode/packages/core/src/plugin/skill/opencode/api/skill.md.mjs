@@ -1,3 +1,0 @@
-const file31 = "# skill\n\n## GET /api/skill\n\nRetrieve currently registered skills.\n\nReturns: `{ location: Location.PublicRef; data: Skill.Info[] }`\n\n## Types\n\n- `Location.PublicRef`: `{ directory: string }`\n- `Skill.Info`: `{ id: string; name: string; description?: string; autoinvoke?: boolean; path: string; content: string }`\n";
-
-export { file31 as default };

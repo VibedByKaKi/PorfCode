@@ -43,14 +43,14 @@ const Info = Struct({
 const Created = ephemeral({ type: "shell.created", schema: { info: Info } });
 const Exited = ephemeral({ type: "shell.exited", schema: { id: ID, exit: optional(Finite), status: Status } });
 const Deleted = ephemeral({ type: "shell.deleted", schema: { id: ID } });
-const Event = { Created, Exited, Deleted, Definitions: inventory(Created, Exited, Deleted) };
-const CreateInput = Struct({
+({ Definitions: inventory(Created, Exited, Deleted) });
+Struct({
   command: String,
   cwd: optional(String),
   timeout: optional(NonNegativeInt),
   metadata: optional(Metadata)
 });
-const OutputInput = Struct({
+Struct({
   cursor: optional(
     NonNegativeInt.annotateKey({
       description: "Byte offset to read from, such as the cursor of the previous page. Defaults to 0."
@@ -67,4 +67,4 @@ const Output = Struct({
   truncated: Boolean
 });
 
-export { CreateInput, Event, ID, Info, Metadata, Output, OutputInput, Status, Time };
+export { ID, Info, Metadata, Output, Status, Time };

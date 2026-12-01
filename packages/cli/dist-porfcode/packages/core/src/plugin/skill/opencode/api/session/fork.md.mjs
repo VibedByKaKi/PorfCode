@@ -1,3 +1,0 @@
-const file20 = "# session/fork\n\n## POST /api/session/{sessionID}/fork\n\nCreate a child session with this session's history before a message. Omit before to copy the full history.\n\nBody:\n- `before?: string`\n\nReturns: `{ data: Session.Info }`\n\n## Types\n\n- `Session.Info`: `{ id, parentID, fork, projectID, agent, model, cost, tokens, outcome, time, title, subpath, metadata, permissions, revert, location }`\n";
-
-export { file20 as default };

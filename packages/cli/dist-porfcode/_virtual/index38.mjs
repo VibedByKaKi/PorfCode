@@ -1,3 +1,3 @@
-var key = {};
+var tlog = {};
 
-export { key as __exports };
+export { tlog as __exports };

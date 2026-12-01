@@ -106,7 +106,7 @@ function decodePolicy(text) {
 }
 const make = gen(function* () {
   const fs = yield* FileSystem;
-  const global$1 = yield* Service$2;
+  const global = yield* Service$2;
   const appProcess = yield* Service$3;
   const flock = yield* EffectFlock.Service;
   const installedVersion = yield* make$1(version);
@@ -134,7 +134,7 @@ const make = gen(function* () {
   const readPolicy = fnUntraced(function* () {
     const values = yield* forEach(
       ["config.json", "opencode.json", "opencode.jsonc"],
-      (name) => fs.readFileString(path__default.join(global$1.config, name)).pipe(
+      (name) => fs.readFileString(path__default.join(global.config, name)).pipe(
         map(decodePolicy),
         orElseSucceed(() => void 0)
       )
@@ -156,7 +156,7 @@ const make = gen(function* () {
     );
   });
   const curlPath = path__default.resolve(
-    global$1.home,
+    global.home,
     ".opencode",
     "bin",
     process.platform === "win32" ? "opencode.exe" : "opencode"
@@ -228,7 +228,7 @@ const make = gen(function* () {
         exec(command, "5 minutes").pipe(
           flatMap((result) => result.code === 0 ? void_ : fail(new Error(resultDetail(result))))
         ),
-        global$1.tmp
+        global.tmp
       )
     };
   };
@@ -322,10 +322,10 @@ const make = gen(function* () {
     return managedError(installedOwner, `${data.package}@${input?.trim().replace(/^v/, "") ?? data.version}`);
   });
   const temporaryDirectory = (prefix) => acquireRelease(
-    fs.makeTempDirectory({ directory: global$1.cache, prefix }),
+    fs.makeTempDirectory({ directory: global.cache, prefix }),
     (directory) => fs.remove(directory, { recursive: true, force: true }).pipe(ignore)
   );
-  const retaining = (method2, effect, directory = global$1.cache) => {
+  const retaining = (method2, effect, directory = global.cache) => {
     if (process.platform !== "win32" || method2 === "brew") return effect;
     const owned = method2 === "curl" ? executable === curlBinary : method2 === "winget" ? installedWinget : installedPackage !== void 0;
     if (!owned) return effect;
@@ -382,7 +382,7 @@ const make = gen(function* () {
       gen(function* () {
         yield* flock.acquire("cli-upgrade", void 0, { timeoutMs: toMillis("15 minutes") });
         if (method2 === "bun") {
-          yield* fs.makeDirectory(global$1.cache, { recursive: true });
+          yield* fs.makeDirectory(global.cache, { recursive: true });
           const cache = yield* temporaryDirectory("update-");
           return yield* retaining(
             method2,
@@ -395,7 +395,7 @@ const make = gen(function* () {
         }
         if (method2 === "curl") {
           const bash = yield* installerBash();
-          yield* fs.makeDirectory(global$1.cache, { recursive: true });
+          yield* fs.makeDirectory(global.cache, { recursive: true });
           const directory = yield* temporaryDirectory("update-");
           const installer = path__default.join(directory, "install");
           yield* runUpgrade({

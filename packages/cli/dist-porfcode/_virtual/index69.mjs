@@ -1,3 +1,3 @@
-var src = {};
+var crossSpawn = {exports: {}};
 
-export { src as __exports };
+export { crossSpawn as __module };

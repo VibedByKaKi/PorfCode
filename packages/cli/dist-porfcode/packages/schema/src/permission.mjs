@@ -40,7 +40,7 @@ const Replied = ephemeral({
     reply: Reply
   }
 });
-const Event = { Asked, Replied, Definitions: inventory(Asked, Replied) };
+({ Definitions: inventory(Asked, Replied) });
 const Effect = Literals(["allow", "deny", "ask"]).annotate({ identifier: "Permission.Effect" });
 const Rule = Struct({
   action: String,
@@ -49,4 +49,4 @@ const Rule = Struct({
 }).annotate({ identifier: "Permission.Rule" });
 const Ruleset = ArraySchema(Rule).annotate({ identifier: "Permission.Ruleset" });
 
-export { Effect, Event, ID, Reply, Request, Rule, Ruleset, Source };
+export { Effect, ID, Reply, Request, Rule, Ruleset, Source };

@@ -5,7 +5,7 @@ import { makeGlobalNode } from './effect/app-node.mjs';
 import { TaggedError, String as String$1, optional, Defect, Number } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Schema.mjs';
 import { Service as Service$1 } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Context.mjs';
 import { effect } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Layer.mjs';
-import { gen, fn, scoped, all, timeoutOrElse, fail, raceFirst, mapError, map, forkScoped, callback, sync, succeed } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Effect.mjs';
+import { gen, fn, scoped, all, timeoutOrElse, fail, raceFirst, mapError, map, forkScoped, callback, sync } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Effect.mjs';
 import { make } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/process/ChildProcess.mjs';
 import { unwrap, broadcastN, merge, decodeText, splitLines, filter, fail as fail$1, empty, concat, mapError as mapError$1, interruptWhen, make as make$1, runFold } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Stream.mjs';
 import { join } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Fiber.mjs';
@@ -24,20 +24,6 @@ class AppProcessError extends TaggedError()("AppProcessError", {
 }
 class Service extends Service$1()("@opencode/AppProcess") {
 }
-const requireSuccess = (result) => result.exitCode === 0 ? succeed(result) : fail(
-  new AppProcessError({
-    command: result.command,
-    exitCode: result.exitCode,
-    stderr: result.stderr.toString("utf8")
-  })
-);
-const requireExitIn = (codes) => (result) => codes.includes(result.exitCode) ? succeed(result) : fail(
-  new AppProcessError({
-    command: result.command,
-    exitCode: result.exitCode,
-    stderr: result.stderr.toString("utf8")
-  })
-);
 const describeCommand = (command) => {
   if (command._tag === "StandardCommand") {
     return command.args.length ? `${command.command} ${command.args.join(" ")}` : command.command;
@@ -194,4 +180,4 @@ const layer = effect(
 );
 const node = makeGlobalNode({ service: Service, layer, deps: [node$1] });
 
-export { process as AppProcess, AppProcessError, Service, abortError, collectStream, node, requireExitIn, requireSuccess, waitForAbort };
+export { AppProcessError, Service, abortError, collectStream, node, waitForAbort };

@@ -613,8 +613,8 @@ const EphemeralDefinitions = inventory(
   ...Definitions.filter((definition) => definition.durability === "ephemeral")
 );
 const Durable = Union(DurableDefinitions, { mode: "oneOf" }).annotate({ identifier: "Session.Event.Durable" }).pipe(toTaggedUnion("type"));
-const All = Union([Durable, ...EphemeralDefinitions], { mode: "oneOf" }).pipe(
+Union([Durable, ...EphemeralDefinitions], { mode: "oneOf" }).pipe(
   toTaggedUnion("type")
 );
 
-export { AgentSelected, All, Archived, Compaction, Created, Definitions, Deleted, Durable, DurableDefinitions, EphemeralDefinitions, Execution, Forked, InboxCancelled, InboxDelivered, InboxDeliveryChanged, InboxEnqueued, InstructionsUpdated, MessageContentUpdated, MetadataUpdated, ModelSelected, Moved, Permissions, Reasoning, Renamed, RetryScheduled, RevertEvent, Shell, Skill, Step, Synthetic, Text, Tool, Unarchived, UsageRecorded, UsageUpdated, Viewed };
+export { AgentSelected, Archived, Compaction, Created, Definitions, Deleted, Durable, DurableDefinitions, EphemeralDefinitions, Execution, Forked, InboxCancelled, InboxDelivered, InboxDeliveryChanged, InboxEnqueued, InstructionsUpdated, MessageContentUpdated, MetadataUpdated, ModelSelected, Moved, Permissions, Reasoning, Renamed, RetryScheduled, RevertEvent, Shell, Skill, Step, Synthetic, Text, Tool, Unarchived, UsageRecorded, UsageUpdated, Viewed };

@@ -1,5 +1,5 @@
 import path__default from 'path';
-import os__default from 'os';
+import os from 'os';
 import { randomUUID, randomBytes } from 'crypto';
 import { mkdir, rm, writeFile, stat, readFile, utimes } from 'fs/promises';
 import { Hash } from './hash.mjs';
@@ -136,7 +136,7 @@ var Flock;
     const meta = {
       token,
       pid: process.pid,
-      hostname: os__default.hostname(),
+      hostname: os.hostname(),
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     await writeFile(heartbeatPath, "", { flag: "wx" }).catch(async () => {

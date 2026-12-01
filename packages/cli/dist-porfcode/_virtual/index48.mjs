@@ -1,3 +1,3 @@
-var lib = {exports: {}};
+var asn1 = {};
 
-export { lib as __module };
+export { asn1 as __exports };

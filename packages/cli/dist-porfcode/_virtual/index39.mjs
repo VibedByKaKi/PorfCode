@@ -1,3 +1,3 @@
-var timestamp = {};
+var dist = {};
 
-export { timestamp as __exports };
+export { dist as __exports };

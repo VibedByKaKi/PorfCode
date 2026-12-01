@@ -13,7 +13,7 @@ import { ID as ID$1 } from './agent.mjs';
 import { Name, ID as ID$4 } from './skill.mjs';
 import { USD } from './money.mjs';
 import { ID as ID$3 } from './snapshot.mjs';
-import { Info as Info$1 } from './token-usage.mjs';
+import { Info } from './token-usage.mjs';
 import { String, isStartingWith, brand, annotate, Struct, Record, Unknown, tag, Array as ArraySchema, Number, Json, NonEmptyArray, Union, toTaggedUnion, Boolean, toEncoded, Literals } from '../../../node_modules/.bun/effect@4.1.0/node_modules/effect/dist/Schema.mjs';
 
 const ID = String.check(isStartingWith("msg_")).pipe(
@@ -184,7 +184,7 @@ const Assistant = Struct({
   /** Step-level native data, such as a provider's reason for blocking a response. */
   native: Native.pipe(optional),
   cost: USD.pipe(optional),
-  tokens: Info$1.pipe(optional),
+  tokens: Info.pipe(optional),
   error: Error.pipe(optional),
   retry: AssistantRetry.pipe(optional),
   time: Struct({
@@ -200,7 +200,7 @@ const Assistant = Struct({
 const CompactionBase = { type: tag("compaction"), ...Base };
 const CompactionUsage = {
   cost: USD.pipe(optional),
-  tokens: Info$1.pipe(optional)
+  tokens: Info.pipe(optional)
 };
 const CompactionRunning = Struct({
   ...CompactionBase,
@@ -236,7 +236,7 @@ const Idle = Struct({
   outcome: Literals(["succeeded", "failed", "interrupted"]),
   error: Error.pipe(optional)
 }).annotate({ identifier: "Session.Message.Idle" });
-const Info = Union([
+Union([
   AgentSelected,
   ModelSelected,
   LocationSwitched,
@@ -249,7 +249,7 @@ const Info = Union([
   Compaction,
   Idle
 ]).annotate({ identifier: "Session.Message.Info" });
-const MediaInfo = Union([
+Union([
   AgentSelected,
   ModelSelected,
   LocationSwitched,
@@ -263,4 +263,4 @@ const MediaInfo = Union([
   Idle
 ]).annotate({ identifier: "Session.Message.MediaInfo" });
 
-export { AgentSelected, Assistant, AssistantContent, AssistantContentEncoded, AssistantReasoning, AssistantRetry, AssistantText, AssistantTool, Compaction, CompactionCompleted, CompactionFailed, CompactionRunning, ID, Idle, Info, LocationSwitched, MediaInfo, MediaUser, ModelSelected, Native, Shell, Skill, Synthetic, System, ToolState, ToolStateCompleted, ToolStateError, ToolStateRunning, ToolStateStreaming, User };
+export { AgentSelected, Assistant, AssistantContent, AssistantContentEncoded, AssistantReasoning, AssistantRetry, AssistantText, AssistantTool, Compaction, CompactionCompleted, CompactionFailed, CompactionRunning, ID, Idle, LocationSwitched, MediaUser, ModelSelected, Native, Shell, Skill, Synthetic, System, ToolState, ToolStateCompleted, ToolStateError, ToolStateRunning, ToolStateStreaming, User };
