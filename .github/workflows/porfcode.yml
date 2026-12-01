@@ -21,6 +21,10 @@ jobs:
       - name: Bundle CLI
         working-directory: packages/cli
         run: OPENCODE_CHANNEL=porfcode bun run script/build-node.ts --bundle-only --skip-install
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bundle
+          path: packages/cli/dist-node/opencode.mjs
       - name: Compile with Porffor
         working-directory: packages/cli
         run: |
