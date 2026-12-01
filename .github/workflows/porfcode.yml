@@ -1,0 +1,28 @@
+name: porfcode
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: sudo apt-get update && sudo apt-get install -y libuv1-dev pkg-config
+      - name: Install Porffor
+        run: |
+          mkdir -p "$HOME/porf"
+          curl -fsSL https://github.com/CanadaHonk/porffor/releases/download/alpha-27/porffor-linux-x64.tar.gz | tar xz -C "$HOME/porf"
+          echo "$HOME/porf" >> "$GITHUB_PATH"
+      - run: bun install --ignore-scripts
+      - name: Bundle CLI
+        working-directory: packages/cli
+        run: OPENCODE_CHANNEL=porfcode bun run script/build-node.ts --bundle-only --skip-install
+      - name: Compile with Porffor
+        working-directory: packages/cli
+        run: |
+          ls -la dist-node
+          porf dist-node/opencode.mjs -o "$RUNNER_TEMP/opencode" 2>&1 | tail -40
