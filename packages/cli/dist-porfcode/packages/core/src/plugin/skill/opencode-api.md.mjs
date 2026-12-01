@@ -1,0 +1,3 @@
+const apiContent = "## [API](https://opencode.ai/docs/api)\n\nOpenCode exposes an HTTP API from its server.\n\nUse your built-in tools first (including `tools.opencode.*` and other Code Mode\nnamespaces in `search(...)`). Only fall back to `fetch(\"opencode:///api/...\")`\nfor things they do not cover. It reaches this OpenCode server,\nalready signed in, and uses the session's directory. `current` in place of a\nsession ID names the calling session:\n\n```js\nconst session = await (await fetch(\"opencode:///api/session/current\")).json()\n```\n\nRead `skill://opencode/api.md` for the available endpoints, then the file it\npoints to for the group you need.\n";
+
+export { apiContent as default };

@@ -1,16 +1,14 @@
 name: porfcode
 
-# Compiles OpenCode's CLI with Porffor (JS to C), cross-compiles the C with zig for every target, smoke-tests what
-# can run on the runner, and publishes raw binaries to the `latest` prerelease.
-#
-# `full` tries the real CLI bundle. While Porffor cannot compile it, `launcher` ships a small stand-in that only
-# answers --version and --help, and the release says so.
+# Compiles OpenCode's CLI with Porffor (JS to C), builds that C natively on every platform Porffor's output supports,
+# smoke-tests it, and publishes raw binaries to the `latest` prerelease.
 on:
   workflow_dispatch:
   push:
     branches: [dev]
     paths:
       - porfcode/**
+      - packages/cli/script/porfcode-build.ts
       - .github/workflows/porfcode.yml
 
 concurrency:
@@ -19,51 +17,18 @@ concurrency:
 
 env:
   PORFFOR_TAG: alpha-27
-  ZIG_VERSION: 0.14.1
+  ADA_VERSION: v4.1.1
 
 jobs:
-  full:
-    name: full CLI probe
-    runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    continue-on-error: true
-    outputs:
-      ok: ${{ steps.compile.outputs.ok }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - name: Install Porffor
-        run: |
-          mkdir -p "$HOME/porf"
-          curl -fsSL "https://github.com/CanadaHonk/porffor/releases/download/$PORFFOR_TAG/porffor-linux-x64.tar.gz" | tar xz -C "$HOME/porf"
-          echo "$HOME/porf" >> "$GITHUB_PATH"
-      - run: bun install --ignore-scripts
-      - name: Bundle CLI
-        working-directory: packages/cli
-        run: OPENCODE_CHANNEL=porfcode bun run script/build-node.ts --bundle-only --skip-install
-      - name: Compile with Porffor
-        id: compile
-        working-directory: packages/cli
-        run: |
-          cp -r ../../porfcode/shims dist-node/shims
-          sed -e 's#"node:sea"#"./shims/sea.mjs"#g' -e 's#"node:sqlite"#"./shims/sqlite.mjs"#g' \
-              -e 's#"node:dgram"#"./shims/dgram.mjs"#g' dist-node/opencode.mjs > dist-node/porfcode.mjs
-          if porf c dist-node/porfcode.mjs -o "$RUNNER_TEMP/full.c"; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Porffor $PORFFOR_TAG cannot compile the full OpenCode CLI"
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-            exit 1
-          fi
-
   generate:
     runs-on: ubuntu-22.04
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - id: v
         run: echo "version=$(jq -r .version packages/cli/package.json)-porfcode" >> "$GITHUB_OUTPUT"
       - name: Install Porffor
@@ -71,66 +36,84 @@ jobs:
           mkdir -p "$HOME/porf"
           curl -fsSL "https://github.com/CanadaHonk/porffor/releases/download/$PORFFOR_TAG/porffor-linux-x64.tar.gz" | tar xz -C "$HOME/porf"
           echo "$HOME/porf" >> "$GITHUB_PATH"
-      - name: Generate C
+      - run: bun install --ignore-scripts
+      - name: Bundle the CLI as separate modules
+        working-directory: packages/cli
+        run: bun run script/porfcode-build.ts
+      - name: Compile to C with Porffor
+        working-directory: packages/cli/dist-porfcode
         run: |
-          mkdir out
-          sed "s#__VERSION__#${{ steps.v.outputs.version }}#" porfcode/launcher.js > out/porfcode.js
-          porf c out/porfcode.js -o out/porfcode.c
-          ls -la out
+          porf c packages/cli/src/node/index.mjs -o "$GITHUB_WORKSPACE/porfcode.c"
+          ls -la "$GITHUB_WORKSPACE/porfcode.c"
+      - name: Fetch ada
+        run: |
+          mkdir ada
+          for f in ada.cpp ada.h ada_c.h; do curl -fsSL -o "ada/$f" "https://github.com/ada-url/ada/releases/download/$ADA_VERSION/$f"; done
       - uses: actions/upload-artifact@v5
         with:
-          name: porfcode-c
-          path: out/porfcode.c
+          name: porfcode-src
+          path: |
+            porfcode.c
+            ada/
+          compression-level: 9
 
   build:
     needs: generate
-    runs-on: ubuntu-22.04
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
         include:
-          # x86-64 baseline (SSE2 only): runs on Core 2, Athlon 64, Phenom II. Static musl, any Linux kernel.
-          - { name: linux-x64, target: x86_64-linux-musl, cpu: baseline, emu: "" }
-          - { name: linux-x86, target: x86-linux-musl, cpu: pentium2, emu: qemu-i386-static }
-          - { name: linux-arm64, target: aarch64-linux-musl, cpu: baseline, emu: qemu-aarch64-static }
-          - { name: linux-armv7, target: arm-linux-musleabihf, cpu: baseline, emu: qemu-arm-static }
-          - { name: linux-riscv64, target: riscv64-linux-musl, cpu: baseline, emu: qemu-riscv64-static }
-          - { name: windows-x64, target: x86_64-windows-gnu, cpu: baseline, ext: .exe, emu: "" }
-          - { name: windows-x86, target: x86-windows-gnu, cpu: pentium2, ext: .exe, emu: "" }
-          - { name: macos-arm64, target: aarch64-macos, cpu: baseline, emu: "" }
-          - { name: macos-x64, target: x86_64-macos.10.13, cpu: baseline, emu: "" }
-          - { name: freebsd-x64, target: x86_64-freebsd, cpu: baseline, emu: "" }
+          # Static musl in Alpine: runs on any Linux kernel and libc. -march=x86-64 keeps it to SSE2, so it also
+          # runs on Core 2, Athlon 64 and Phenom II CPUs that lack SSE4.2.
+          - { name: linux-x64, runner: ubuntu-22.04, alpine: true, march: "-march=x86-64 -mtune=generic" }
+          - { name: linux-arm64, runner: ubuntu-22.04-arm, alpine: true, march: "-march=armv8-a" }
+          - { name: macos-arm64, runner: macos-15, alpine: false, march: "" }
+          - { name: macos-x64, runner: macos-15-intel, alpine: false, march: "-march=core2" }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: porfcode-c
-      - name: Install zig
+          name: porfcode-src
+      - name: Build (Linux, static, Alpine)
+        if: matrix.alpine
         run: |
-          curl -fsSL "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz" | tar xJ -C "$HOME"
-          echo "$HOME/zig-x86_64-linux-$ZIG_VERSION" >> "$GITHUB_PATH"
-      - name: Compile
+          docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -euxc '
+            apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static
+            M="${{ matrix.march }}"
+            g++ -O2 $M -c ada/ada.cpp -o ada.o
+            gcc -O1 $M -w -I ada -c porfcode.c -o porfcode.o
+            g++ -static porfcode.o ada.o -o porfcode-${{ matrix.name }} -luv -lssl -lcrypto -lm -lpthread -ldl
+            strip porfcode-${{ matrix.name }}
+          '
+      - name: Build (macOS)
+        if: ${{ !matrix.alpine }}
         run: |
-          set -euo pipefail
-          zig cc -target ${{ matrix.target }} -mcpu=${{ matrix.cpu }} -O2 -s porfcode.c -o "porfcode-${{ matrix.name }}${{ matrix.ext }}" -lm
-          ls -la porfcode-*
+          set -euxo pipefail
+          brew install libuv openssl@3
+          M="${{ matrix.march }}"
+          SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"
+          clang++ -O2 $M -std=c++20 -c ada/ada.cpp -o ada.o
+          clang -O1 $M -w -I ada -I "$SSL/include" -I "$UV/include" -c porfcode.c -o porfcode.o
+          clang++ porfcode.o ada.o -o porfcode-${{ matrix.name }} \
+            "$UV/lib/libuv.a" "$SSL/lib/libssl.a" "$SSL/lib/libcrypto.a" -lm -lpthread
+          strip porfcode-${{ matrix.name }}
       - name: Smoke test
-        if: matrix.name == 'linux-x64' || matrix.emu != ''
         run: |
           set -euo pipefail
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static
-          run="${{ matrix.emu }}"
-          out=$($run ./porfcode-${{ matrix.name }} --version)
+          chmod +x porfcode-${{ matrix.name }}
+          file porfcode-${{ matrix.name }}
+          out=$(./porfcode-${{ matrix.name }} --version)
           echo "$out"
           test "$out" = "${{ needs.generate.outputs.version }}"
+          ./porfcode-${{ matrix.name }} --help | head -20
       - uses: actions/upload-artifact@v5
         with:
           name: porfcode-${{ matrix.name }}
-          path: porfcode-${{ matrix.name }}${{ matrix.ext }}
+          path: porfcode-${{ matrix.name }}
           if-no-files-found: error
 
   release:
-    needs: [generate, build, full]
+    needs: [generate, build]
     if: ${{ !cancelled() && needs.generate.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -145,18 +128,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          FULL: ${{ needs.full.outputs.ok }}
         run: |
           set -euo pipefail
-          rm -f assets/porfcode.c
-          chmod +x assets/porfcode-* || true
-          (cd assets && sha256sum * > SHA256SUMS)
-          cat assets/SHA256SUMS
-          note="Automatic build of ${GITHUB_SHA::7} from dev. Porffor ${PORFFOR_TAG}."
-          if [ "$FULL" != "true" ]; then
-            note="$note
-
-          These binaries only answer --version and --help. Porffor $PORFFOR_TAG cannot compile the full OpenCode CLI yet. See .github/README.md."
-          fi
+          rm -rf assets/ada assets/porfcode.c
+          chmod +x assets/porfcode-*
+          (cd assets && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest assets/* --prerelease --target "$GITHUB_SHA" --title "Latest build" --notes "$note"
+          gh release create latest assets/* --prerelease --target "$GITHUB_SHA" --title "Latest build" \
+            --notes "Automatic build of ${GITHUB_SHA::7} from dev, compiled with Porffor $PORFFOR_TAG."

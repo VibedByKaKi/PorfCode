@@ -1,0 +1,3 @@
+const file12 = "# provider\n\n## GET /api/provider\n\nRetrieve active AI providers so clients can show provider availability and configuration.\n\nReturns: `{ location: Location.PublicRef; data: Provider.Info[] }`\n\n## GET /api/provider/{providerID}\n\nRetrieve a single AI provider so clients can inspect its availability and endpoint settings.\n\nReturns: `{ location: Location.PublicRef; data: Provider.Info }`\n\n## Types\n\n- `Location.PublicRef`: `{ directory: string }`\n- `Provider.Info`: `{ id, canonical, integrationID, name, activation, package, compatibility, settings, headers, body }`\n";
+
+export { file12 as default };

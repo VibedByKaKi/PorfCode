@@ -1,0 +1,3 @@
+const file22 = "# session/generate\n\n## POST /api/session/{sessionID}/generate\n\nGenerate transient text from the current session context without mutating session history. Its tokens and cost count toward the session's totals.\n\nBody:\n- `prompt: string`\n\nReturns: `SessionGenerateResponse`\n\n## Types\n\n- `SessionGenerateResponse`: `{ data: { text, tokens, cost } }`\n";
+
+export { file22 as default };
