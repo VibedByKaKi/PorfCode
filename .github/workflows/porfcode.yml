@@ -49,12 +49,29 @@ jobs:
         run: |
           mkdir ada
           for f in ada.cpp ada.h ada_c.h; do curl -fsSL -o "ada/$f" "https://github.com/ada-url/ada/releases/download/$ADA_VERSION/$f"; done
+      - name: Fetch uWebSockets (Porffor's pinned commit and patches)
+        run: |
+          raw="https://raw.githubusercontent.com/CanadaHonk/porffor/$PORFFOR_TAG/compiler/uwebsockets"
+          commit=$(curl -fsSL "https://raw.githubusercontent.com/CanadaHonk/porffor/$PORFFOR_TAG/compiler/uwebsockets.js" | sed -n "s/^export const UWS_COMMIT = '\\([0-9a-f]*\\)';/\\1/p")
+          test -n "$commit"
+          git init -q uws && cd uws
+          git remote add origin https://github.com/uNetworking/uWebSockets
+          git fetch -q --depth 1 origin "$commit"
+          git checkout -q --detach FETCH_HEAD
+          git submodule update -q --init --depth 1 uSockets
+          for p in 0001-remove-default-404 0002-shorten-uws-errors 0003-node-http-server 0004-ssl-write-inside-read; do
+            curl -fsSL "$raw/$p.patch" | git apply
+          done
+          curl -fsSL -o porf_uws.cpp "$raw/porf_uws.cpp"
+          rm -rf .git uSockets/.git
       - uses: actions/upload-artifact@v5
         with:
           name: porfcode-src
           path: |
             porfcode.c
             ada/
+            uws/
+            porfcode/build.sh
           compression-level: 9
 
   build:
@@ -80,11 +97,8 @@ jobs:
           set -o pipefail
           docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -euxc '
             apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static
-            M="${{ matrix.march }}"
-            g++ -O2 -std=c++20 $M -c ada/ada.cpp -o ada.o
-            gcc -O1 $M -w -I ada -c porfcode.c -o porfcode.o
-            g++ -static porfcode.o ada.o -o porfcode-${{ matrix.name }} -luv -lssl -lcrypto -lm -lpthread -ldl
-            strip porfcode-${{ matrix.name }}
+            OUT=porfcode-${{ matrix.name }} CC=gcc CXX=g++ M="${{ matrix.march }}" EXTRA= LDFLAGS=-static \
+              LIBS="-luv -lssl -lcrypto -ldl" sh porfcode/build.sh
           ' 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Build (macOS)
         if: ${{ !matrix.alpine }}
@@ -92,13 +106,9 @@ jobs:
           set -o pipefail
           { set -ex
           brew install libuv openssl@3
-          M="${{ matrix.march }}"
           SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"
-          clang++ -O2 $M -std=c++20 -c ada/ada.cpp -o ada.o
-          clang -O1 $M -w -I ada -I "$SSL/include" -I "$UV/include" -c porfcode.c -o porfcode.o
-          clang++ porfcode.o ada.o -o porfcode-${{ matrix.name }} \
-            "$UV/lib/libuv.a" "$SSL/lib/libssl.a" "$SSL/lib/libcrypto.a" -lm -lpthread
-          strip porfcode-${{ matrix.name }}
+          OUT=porfcode-${{ matrix.name }} CC=clang CXX=clang++ M="${{ matrix.march }}" EXTRA="-I$SSL/include -I$UV/include" LDFLAGS= \
+            LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a" sh porfcode/build.sh
           } 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Smoke test
         run: |
@@ -133,7 +143,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          rm -rf assets/ada assets/porfcode.c
+          rm -rf assets/ada assets/uws assets/porfcode assets/porfcode.c
           chmod +x assets/porfcode-*
           (cd assets && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           gh release delete latest --cleanup-tag --yes || true
