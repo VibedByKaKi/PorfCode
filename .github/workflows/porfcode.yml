@@ -81,11 +81,11 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -euxc '
             apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static
             M="${{ matrix.march }}"
-            g++ -O2 $M -c ada/ada.cpp -o ada.o
+            g++ -O2 -std=c++20 $M -c ada/ada.cpp -o ada.o
             gcc -O1 $M -w -I ada -c porfcode.c -o porfcode.o
             g++ -static porfcode.o ada.o -o porfcode-${{ matrix.name }} -luv -lssl -lcrypto -lm -lpthread -ldl
             strip porfcode-${{ matrix.name }}
-          ' 2>&1 | tee build.log || { echo "::error::$(grep -iE 'error|undefined|cannot|not found|fatal' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
+          ' 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Build (macOS)
         if: ${{ !matrix.alpine }}
         run: |
@@ -99,7 +99,7 @@ jobs:
           clang++ porfcode.o ada.o -o porfcode-${{ matrix.name }} \
             "$UV/lib/libuv.a" "$SSL/lib/libssl.a" "$SSL/lib/libcrypto.a" -lm -lpthread
           strip porfcode-${{ matrix.name }}
-          } 2>&1 | tee build.log || { echo "::error::$(grep -iE 'error|undefined|cannot|not found|fatal' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
+          } 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Smoke test
         run: |
           set -euo pipefail
