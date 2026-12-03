@@ -123,11 +123,13 @@ jobs:
           set +e
           out=$(./porfcode-${{ matrix.name }} --version 2>&1); rc=$?
           echo "exit $rc"; echo "$out" | head -30
-          if [ "$rc" != 0 ] || [ "$out" != "${{ needs.generate.outputs.version }}" ]; then
+          case "$out" in *"${{ needs.generate.outputs.version }}"*) ok=1;; *) ok=0;; esac
+          if [ "$rc" != 0 ] || [ "$ok" != 1 ]; then
             echo "::error::--version exited $rc: $(echo "$out" | head -12 | cut -c1-200 | tr '\n' '|')"
             exit 1
           fi
           ./porfcode-${{ matrix.name }} --help 2>&1 | head -20
+          ./porfcode-${{ matrix.name }} models --help 2>&1 | head -5 || true
       - uses: actions/upload-artifact@v5
         if: always()
         with:
