@@ -116,14 +116,24 @@ jobs:
           } 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Smoke test
         run: |
-          set -euo pipefail
           sudo chown "$(id -u):$(id -g)" porfcode-${{ matrix.name }}
           chmod +x porfcode-${{ matrix.name }}
           file porfcode-${{ matrix.name }}
-          out=$(./porfcode-${{ matrix.name }} --version)
-          echo "$out"
-          test "$out" = "${{ needs.generate.outputs.version }}"
-          ./porfcode-${{ matrix.name }} --help | head -20
+          ls -la porfcode-${{ matrix.name }}
+          set +e
+          out=$(./porfcode-${{ matrix.name }} --version 2>&1); rc=$?
+          echo "exit $rc"; echo "$out" | head -30
+          if [ "$rc" != 0 ] || [ "$out" != "${{ needs.generate.outputs.version }}" ]; then
+            echo "::error::--version exited $rc: $(echo "$out" | head -12 | cut -c1-200 | tr '\n' '|')"
+            exit 1
+          fi
+          ./porfcode-${{ matrix.name }} --help 2>&1 | head -20
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: debug-${{ matrix.name }}
+          path: porfcode-${{ matrix.name }}
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v5
         with:
           name: porfcode-${{ matrix.name }}
