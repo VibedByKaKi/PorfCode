@@ -1,0 +1,22 @@
+diff --git a/compiler/render.js b/compiler/render.js
+index 49001e9..79489ff 100644
+--- a/compiler/render.js
++++ b/compiler/render.js
+@@ -2179,7 +2179,7 @@ static u32 porf_heap_committed = 0;
+ 
+ static void porf_commit(u32 end) {
+   if (end <= porf_heap_committed) return;
+-  u32 want = (end + (1u << 20)) & ~((1u << 20) - 1);
++  u32 want = (end + 4096u + (1u << 20)) & ~((1u << 20) - 1);
+   if (!PORF_CAN_DECOMMIT || mprotect(MEM, want, PROT_READ | PROT_WRITE) != 0) {
+     fprintf(stderr, "porffor: out of memory (commit %u)\\n", want);
+     exit(1);
+@@ -2419,7 +2419,7 @@ static inline u8 porf_gc_kind_for_type(u32 typeId) {
+ 
+ static void porf_commit(u64 end) {
+   if (end <= porf_heap_committed) return;
+-  const u64 want = (end + (1ull << 20)) & ~((1ull << 20) - 1ull);
++  const u64 want = (end + 4096ull + (1ull << 20)) & ~((1ull << 20) - 1ull);
+   if (want > PORF_ARENA_RESERVE) {
+     fprintf(stderr, "porffor: out of memory (commit %llu)\\n", (unsigned long long)want);
+     exit(1);

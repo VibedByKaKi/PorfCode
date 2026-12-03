@@ -10,8 +10,8 @@ import pkg from "../package.json"
 import { bundledModelsSnapshot, compiledModelsSnapshotModule } from "../../core/script/models-snapshot"
 
 const shims = path.resolve(import.meta.dirname, "../../../porfcode/shims")
-const outdir = path.resolve(import.meta.dirname, "../dist-porfcode")
-const stubbed = (process.env.PORFCODE_STUB_MODULES ?? "dgram sea sqlite punycode").split(" ")
+const outdir = path.resolve(process.env.PORFCODE_OUTDIR ?? path.resolve(import.meta.dirname, "../dist-porfcode"))
+const stubbed = (process.env.PORFCODE_STUB_MODULES ?? "dgram sea punycode").split(" ")
 
 // Porffor names each C unit after its module's absolute path, and file names top out at 255 bytes. Node's package
 // layout makes some paths longer than that, so the output uses flat names: a hash of the path, then the base name.
@@ -77,14 +77,41 @@ const bigintBound = {
   },
 }
 
+// undici's webidl asserts against the MessagePort global when it loads. Porffor has no MessagePort, so the bare
+// identifier throws a ReferenceError and the server never starts. Give it a placeholder class.
+const messagePort = {
+  name: "porfcode:message-port",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!/\/undici\/lib\/web\/webidl\/index\.js$/.test(id.replaceAll("\\", "/"))) return undefined
+    const out = code.replace("MakeTypeAssertion(MessagePort)", "MakeTypeAssertion(class MessagePort {})")
+    if (out === code) throw new Error("undici webidl changed: update the MessagePort rewrite in porfcode-build.ts")
+    return out
+  },
+}
+
+// node:sqlite is the one shim written with Porffor.c blocks that assign JavaScript variables, which Rollup cannot see.
+// It folds `let handle = 0; Porffor.c...; return handle` to a constant 0 and deletes the code that depends on it. So the
+// shim bypasses Rollup: it is imported as an external module and copied into the output as it is.
+const sqliteShim = "porfcode-sqlite.mjs"
+const sqliteExternal = {
+  name: "porfcode:sqlite-external",
+  enforce: "pre" as const,
+  resolveId(source: string) {
+    // An absolute id: Rollup rewrites it relative to each chunk, and the CommonJS plugin can resolve it.
+    if (/^(node:)?sqlite$/.test(source)) return { id: path.join(outdir, sqliteShim), external: true }
+  },
+}
+
 const alias = stubbed.map((name) => ({ find: new RegExp(`^(node:)?${name}$`), replacement: path.join(shims, `${name}.mjs`) }))
 const resolve = config.resolve as { alias: unknown[] }
 config.resolve = { ...resolve, alias: [...alias, ...resolve.alias] } as typeof config.resolve
 // upstream's simulation-graph check insists on modules that only the disabled commands reach
 const plugins = (config.plugins ?? []).flat().filter((plugin) => !plugin || (plugin as { name?: string }).name !== "opencode:simulation-graph")
-config.plugins = [disabledHandlers, bigintBound, selfNamespace, ...plugins]
+config.plugins = [sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
 config.build = {
   ...config.build,
+  ...(process.env.PORFCODE_ENTRY ? { ssr: path.resolve(process.env.PORFCODE_ENTRY) } : {}),
   outDir: outdir,
   emptyOutDir: true,
   minify: false,
@@ -98,6 +125,7 @@ const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => ("
 const entry = outputs.find((item) => item.type === "chunk" && item.isEntry)
 if (!entry) throw new Error("no entry chunk in the build output")
 await Bun.write(path.join(outdir, "ENTRY"), entry.fileName)
+await Bun.write(path.join(outdir, sqliteShim), Bun.file(path.join(shims, "sqlite.mjs")))
 await Bun.write(
   path.join(outdir, "MANIFEST"),
   outputs.flatMap((item) => (item.type === "chunk" ? [`${item.fileName} ${item.facadeModuleId ?? item.name}`] : [])).join("\n"),

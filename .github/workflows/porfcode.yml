@@ -50,7 +50,11 @@ jobs:
         run: echo "version=$(jq -r .version packages/cli/package.json)-porfcode" >> "$GITHUB_OUTPUT"
       - name: Get Porffor source
         # The released alpha-27 binary stops with a TypeError on `serve`. The same release's source, run by Bun, does not.
-        run: git clone -q --depth 1 --branch "$PORFFOR_TAG" https://github.com/CanadaHonk/porffor "$HOME/porffor"
+        run: |
+          git clone -q --depth 1 --branch "$PORFFOR_TAG" https://github.com/CanadaHonk/porffor "$HOME/porffor"
+          # The heap grows in 1 MiB steps with no slack, so a read just past a small object at the end of the committed
+          # memory faults (SIGBUS). The patch keeps 4 KiB beyond the end.
+          git -C "$HOME/porffor" apply "$GITHUB_WORKSPACE/porfcode/porffor-commit-slack.patch"
       - run: bun install --ignore-scripts
       - name: Bundle the CLI as separate modules
         working-directory: packages/cli
@@ -107,9 +111,9 @@ jobs:
         run: |
           set -o pipefail
           docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -euxc '
-            apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static zlib-dev zlib-static brotli-dev brotli-static zstd-dev zstd-static
+            apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static zlib-dev zlib-static brotli-dev brotli-static zstd-dev zstd-static sqlite-dev sqlite-static
             OUT=porfcode-${{ matrix.name }} CC=gcc CXX=g++ M="${{ matrix.march }}" EXTRA= LDFLAGS="-static -Wl,--gc-sections" \
-              LIBS="-luv -lssl -lcrypto -lz -lbrotlidec -lbrotlienc -lbrotlicommon -lzstd -ldl" sh porfcode/build.sh
+              LIBS="-luv -lssl -lcrypto -lz -lbrotlidec -lbrotlienc -lbrotlicommon -lzstd -lsqlite3 -ldl" sh porfcode/build.sh
           ' 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Build (macOS)
         if: ${{ !matrix.alpine }}
@@ -127,7 +131,7 @@ jobs:
           fi
           OUT=porfcode-${{ matrix.name }} CC="clang $arch_flags" CXX="clang++ $arch_flags" M="${{ matrix.march }}" \
             EXTRA="-I$SSL/include -I$UV/include -I$BR/include -I$ZS/include" UNIT_OPT=-O0 LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
-            LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $BR/lib/libbrotlidec.a $BR/lib/libbrotlienc.a $BR/lib/libbrotlicommon.a $ZS/lib/libzstd.a -lz" sh porfcode/build.sh
+            LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $BR/lib/libbrotlidec.a $BR/lib/libbrotlienc.a $BR/lib/libbrotlicommon.a $ZS/lib/libzstd.a -lz -lsqlite3" sh porfcode/build.sh
           } 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Check architecture (cross build, not run)
         if: matrix.cross
