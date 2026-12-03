@@ -29,11 +29,23 @@ jobs:
     timeout-minutes: 120
     outputs:
       version: ${{ steps.v.outputs.version }}
+      matrix: ${{ steps.m.outputs.matrix }}
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - id: m
+        name: Choose platforms
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          # Linux builds are static musl (any kernel, any libc). The x86-64 one uses the SSE2 baseline for old CPUs.
+          # No hosted macOS arm64 runner is available to this account, so macos-arm64 is cross-built on Intel.
+          all='[{"name": "linux-x64", "runner": "ubuntu-22.04", "alpine": true, "march": "-march=x86-64 -mtune=generic"}, {"name": "linux-arm64", "runner": "ubuntu-22.04-arm", "alpine": true, "march": "-march=armv8-a"}, {"name": "macos-arm64", "runner": "macos-15-intel", "alpine": false, "march": "", "cross": true}, {"name": "macos-x64", "runner": "macos-15-intel", "alpine": false, "march": "-march=core2"}]'
+          if [ -z "$PLATFORMS" ] || [ "$PLATFORMS" = all ]; then sel="$all"
+          else sel=$(echo "$all" | jq -c --arg p "$PLATFORMS" '[.[] | select(.name as $n | $p | contains($n))]'); fi
+          echo "matrix={\"include\":$sel}" >> "$GITHUB_OUTPUT"
       - id: v
         run: echo "version=$(jq -r .version packages/cli/package.json)-porfcode" >> "$GITHUB_OUTPUT"
       - name: Get Porffor source
@@ -81,19 +93,10 @@ jobs:
 
   build:
     needs: generate
-    if: ${{ inputs.platforms == '' || inputs.platforms == 'all' || contains(inputs.platforms, matrix.name) }}
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          # Static musl in Alpine: runs on any Linux kernel and libc. -march=x86-64 keeps it to SSE2, so it also
-          # runs on Core 2, Athlon 64 and Phenom II CPUs that lack SSE4.2.
-          - { name: linux-x64, runner: ubuntu-22.04, alpine: true, march: "-march=x86-64 -mtune=generic" }
-          - { name: linux-arm64, runner: ubuntu-22.04-arm, alpine: true, march: "-march=armv8-a" }
-          # No hosted macOS arm64 runner is available to this account, so this is cross-built on Intel from arm64 bottles.
-          - { name: macos-arm64, runner: macos-15-intel, alpine: false, march: "", cross: true }
-          - { name: macos-x64, runner: macos-15-intel, alpine: false, march: "-march=core2" }
+      matrix: ${{ fromJSON(needs.generate.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/download-artifact@v5
