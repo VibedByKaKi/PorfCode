@@ -88,7 +88,8 @@ jobs:
           # runs on Core 2, Athlon 64 and Phenom II CPUs that lack SSE4.2.
           - { name: linux-x64, runner: ubuntu-22.04, alpine: true, march: "-march=x86-64 -mtune=generic" }
           - { name: linux-arm64, runner: ubuntu-22.04-arm, alpine: true, march: "-march=armv8-a" }
-          - { name: macos-arm64, runner: macos-14, alpine: false, march: "" }
+          # No hosted macOS arm64 runner is available to this account, so this is cross-built on Intel from arm64 bottles.
+          - { name: macos-arm64, runner: macos-15-intel, alpine: false, march: "", cross: true }
           - { name: macos-x64, runner: macos-15-intel, alpine: false, march: "-march=core2" }
     runs-on: ${{ matrix.runner }}
     steps:
@@ -110,11 +111,28 @@ jobs:
           set -o pipefail
           { set -ex
           brew install libuv openssl@3 brotli zstd
-          SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"
-          OUT=porfcode-${{ matrix.name }} CC=clang CXX=clang++ M="${{ matrix.march }}" EXTRA="-I$SSL/include -I$UV/include -I$(brew --prefix brotli)/include -I$(brew --prefix zstd)/include" LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
-            LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $(brew --prefix brotli)/lib/libbrotlidec.a $(brew --prefix brotli)/lib/libbrotlienc.a $(brew --prefix brotli)/lib/libbrotlicommon.a $(brew --prefix zstd)/lib/libzstd.a -lz" sh porfcode/build.sh
+          arch_flags=""; ldprefix=""
+          if [ "${{ matrix.cross }}" = true ]; then
+            # arm64 static libraries from Homebrew's bottles, unpacked beside the Intel ones
+            mkdir -p arm64
+            brew fetch --force --bottle-tag=arm64_sequoia libuv openssl@3 brotli zstd
+            for f in libuv openssl@3 brotli zstd; do tar -xzf "$(brew --cache --bottle-tag=arm64_sequoia "$f")" -C arm64; done
+            arch_flags="-arch arm64 -mmacosx-version-min=11.0"
+            SSL=$(echo "$PWD"/arm64/openssl@3/*); UV=$(echo "$PWD"/arm64/libuv/*); BR=$(echo "$PWD"/arm64/brotli/*); ZS=$(echo "$PWD"/arm64/zstd/*)
+          else
+            SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"; BR="$(brew --prefix brotli)"; ZS="$(brew --prefix zstd)"
+          fi
+          OUT=porfcode-${{ matrix.name }} CC="clang $arch_flags" CXX="clang++ $arch_flags" M="${{ matrix.march }}" \
+            EXTRA="-I$SSL/include -I$UV/include -I$BR/include -I$ZS/include" LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
+            LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $BR/lib/libbrotlidec.a $BR/lib/libbrotlienc.a $BR/lib/libbrotlicommon.a $ZS/lib/libzstd.a -lz" sh porfcode/build.sh
           } 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
+      - name: Check architecture (cross build, not run)
+        if: matrix.cross
+        run: |
+          lipo -archs porfcode-${{ matrix.name }} | grep -qx arm64
+          file porfcode-${{ matrix.name }}
       - name: Smoke test
+        if: ${{ !matrix.cross }}
         run: |
           sudo chown "$(id -u):$(id -g)" porfcode-${{ matrix.name }}
           chmod +x porfcode-${{ matrix.name }}
