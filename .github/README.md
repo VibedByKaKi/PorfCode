@@ -46,18 +46,31 @@ Porffor alpha 27 does not implement every Node.js built-in the OpenCode CLI uses
 | `node:sea` | The binary is never treated as a single-executable application, so no embedded assets are unpacked. |
 | `node:punycode` | Internationalized domain names are not converted. |
 
-The native add-ons OpenCode loads at run time (terminal UI library, pty, file watcher, FFI) are not part of a Porffor binary either. Features that need them fail when used. See [Status](#status) for what was run.
+These commands are also disabled and exit with "This command is not available in PorfCode":
+
+| Command | Why |
+| --- | --- |
+| `porfcode` with no arguments (the terminal UI) | Porffor stops with a `TypeError` while compiling it. |
+| `serve` | Porffor stops with a `TypeError` while compiling it. |
+| `acp`, `mini` | Porffor segfaults while compiling them. |
+| `upgrade`, `uninstall` | Upgrading would replace this binary with the official build. Neither makes sense here. |
+
+Every other command is compiled in. `PORFCODE_DISABLED_COMMANDS` in `packages/cli/script/porfcode-build.ts` holds the list.
+
+The native add-ons OpenCode loads at run time (terminal UI library, pty, file watcher, FFI) are not part of a Porffor binary either. Features that need them fail when used.
 
 ## Status
 
-Porffor compiles the CLI (about 4,300 modules) to a single C file. The release workflow builds that file for each platform and runs `porfcode --version` and `porfcode --help` on the runner that built it. Nothing else is run in CI. The binary has not been used to talk to a model, open a terminal UI or run a session. Assume those paths are broken until the release notes say otherwise.
+The release workflow builds each binary and, on the runner that built it, runs `porfcode --version`, `--help` and `models --help`. `--version` prints `opencode2-node v<version>-porfcode`. Nothing else is run in CI. The binaries have not been used to talk to a model or run a session, so treat `run` as untested until the release notes say otherwise.
+
+The units are compiled at `-O1`, not Porffor's default `-O3`, to keep the build under the runners' time limits. Start-up and run speed have not been measured.
 
 ## How it is built
 
 The `porfcode` workflow (`.github/workflows/porfcode.yml`) runs on every push to `dev` that touches `porfcode/` or the workflow, and on demand.
 
-1. `generate` installs Bun 1.4.5 and Porffor, then runs [`packages/cli/script/porfcode-build.ts`](../packages/cli/script/porfcode-build.ts). It reuses the Vite config from upstream's Node build, which already turns the TSX of the terminal UI into plain JavaScript. It writes one ESM file per module, unminified, because Porffor crashes on the single 15 MB minified bundle. It points the built-ins above at the stubs. Porffor then compiles the entry module to `porfcode.c`.
-2. Each `build` job compiles `porfcode.c` with [`porfcode/build.sh`](../porfcode/build.sh), together with the three libraries Porffor links: [ada](https://github.com/ada-url/ada) for URL parsing, [libuv](https://libuv.org/) for the event loop and OpenSSL for TLS. It also builds uWebSockets and uSockets, at the commit and with the patches Porffor pins, for its HTTP server. Linux builds run in an Alpine container and link statically. macOS builds link libuv and OpenSSL statically from Homebrew.
+1. `generate` installs Bun 1.4.5 and Porffor, then runs [`packages/cli/script/porfcode-build.ts`](../packages/cli/script/porfcode-build.ts). It reuses the Vite config from upstream's Node build, which already turns the TSX of the terminal UI into plain JavaScript. It writes one unminified ESM file per module under short hashed names, because Porffor crashes on the single 15 MB minified bundle and names its C units after the file path (which must stay under 255 bytes). It points the built-ins above at the stubs and the disabled commands at a handler that fails. Porffor then compiles the entry module with `porf c <entry> -o units/`. A directory output makes it write one C unit per module. A single C file is corrupted once it passes 100 MiB, and this one is over that.
+2. Each `build` job compiles the units in parallel with [`porfcode/build.sh`](../porfcode/build.sh), using the flags `porf native` uses, and links them with the libraries Porffor needs: [ada](https://github.com/ada-url/ada) for URL parsing, [libuv](https://libuv.org/), OpenSSL, zlib, brotli and zstd. It also builds uWebSockets and uSockets, at the commit and with the patches Porffor pins, for its HTTP server. Linux builds run in an Alpine container and link statically. macOS builds link the Homebrew static libraries.
 3. `release` deletes the `latest` release and tag, then recreates them as a prerelease with the binaries and `SHA256SUMS`.
 
 Upstream's own workflows are disabled in this fork.
@@ -70,10 +83,10 @@ Do not compile with Porffor on a developer machine except to debug CI. Every rel
 git clone https://github.com/VibedByKaKi/PorfCode
 bun install --ignore-scripts
 cd packages/cli && bun run script/porfcode-build.ts   # writes dist-porfcode/
-cd dist-porfcode && porf c packages/cli/src/node/index.mjs -o porfcode.c
+cd dist-porfcode && porf c "$(cat ENTRY)" -o units/    # about 4 minutes
 ```
 
-Bun 1.4.5 or later is required. `porf c` stops after generating C, which takes about 20 seconds. To use another Porffor release, change `PORFFOR_TAG` in the workflow. Set `PORFCODE_STUB_MODULES` (a space-separated list, default `dgram sea sqlite punycode`) to stub more built-ins.
+Bun 1.4.5 or later is required. Do not commit the lockfile change that `bun install` makes. To use another Porffor release, change `PORFFOR_TAG` in the workflow. Set `PORFCODE_STUB_MODULES` (a space-separated list, default `dgram sea sqlite punycode`) to stub more built-ins, and `PORFCODE_DISABLED_COMMANDS` to change which commands are left out.
 
 When Porffor stops on a missing built-in, add a module with the same exports to `porfcode/shims`, add its name to the default list, and document it in the table above.
 

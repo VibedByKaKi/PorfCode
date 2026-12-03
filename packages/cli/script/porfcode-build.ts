@@ -52,11 +52,10 @@ const selfNamespace = {
   },
 }
 
-// Porffor segfaults while rendering C once its output passes roughly 107 MB. The Effect CLI framework alone is 104 MB,
-// so only a few command handlers fit. Every other handler resolves to src/porfcode-disabled.ts, which fails when run.
-const enabled = (process.env.PORFCODE_ENABLED_COMMANDS ?? "models run auth/account auth/form auth/shared auth/list auth/login auth/logout auth/switch auth/export auth/import").split(" ")
-const handlers = new Bun.Glob("**/*.ts").scanSync(path.resolve(import.meta.dirname, "../src/commands/handlers"))
-const disabled = [...handlers].map((file) => file.replace(/\.ts$/, "")).filter((name) => !name.endsWith(".test") && !enabled.includes(name))
+// Porffor cannot compile these commands: `acp` and `mini` crash it, and `default` (the terminal UI) and `serve` stop it
+// with a TypeError. Their handlers resolve to src/porfcode-disabled.ts, which fails when run. `upgrade` and `uninstall`
+// also stay off, because upgrading would replace this binary with the official build.
+const disabled = (process.env.PORFCODE_DISABLED_COMMANDS ?? "default serve acp mini upgrade uninstall").split(" ")
 const disabledHandlers = {
   name: "porfcode:disabled-handlers",
   enforce: "pre" as const,

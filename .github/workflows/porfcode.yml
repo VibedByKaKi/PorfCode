@@ -88,7 +88,7 @@ jobs:
           # runs on Core 2, Athlon 64 and Phenom II CPUs that lack SSE4.2.
           - { name: linux-x64, runner: ubuntu-22.04, alpine: true, march: "-march=x86-64 -mtune=generic" }
           - { name: linux-arm64, runner: ubuntu-22.04-arm, alpine: true, march: "-march=armv8-a" }
-          - { name: macos-arm64, runner: macos-15, alpine: false, march: "" }
+          - { name: macos-arm64, runner: macos-14, alpine: false, march: "" }
           - { name: macos-x64, runner: macos-15-intel, alpine: false, march: "-march=core2" }
     runs-on: ${{ matrix.runner }}
     steps:
