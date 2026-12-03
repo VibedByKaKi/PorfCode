@@ -44,8 +44,10 @@ jobs:
       - name: Compile to C with Porffor
         working-directory: packages/cli/dist-porfcode
         run: |
-          porf c packages/cli/src/node/index.mjs -o "$GITHUB_WORKSPACE/porfcode.c"
-          ls -la "$GITHUB_WORKSPACE/porfcode.c"
+          # a directory output makes Porffor write one C unit per module. A single file corrupts past 100 MiB.
+          porf c "$(cat ENTRY)" -o "$GITHUB_WORKSPACE/units/"
+          ls "$GITHUB_WORKSPACE/units" | wc -l
+          du -sh "$GITHUB_WORKSPACE/units"
       - name: Fetch ada
         run: |
           mkdir ada
@@ -69,7 +71,7 @@ jobs:
         with:
           name: porfcode-src
           path: |
-            porfcode.c
+            units/
             ada/
             uws/
             porfcode/build.sh
@@ -98,19 +100,19 @@ jobs:
         run: |
           set -o pipefail
           docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -euxc '
-            apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static
-            OUT=porfcode-${{ matrix.name }} CC=gcc CXX=g++ M="${{ matrix.march }}" EXTRA= LDFLAGS=-static \
-              LIBS="-luv -lssl -lcrypto -ldl" sh porfcode/build.sh
+            apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static zlib-dev zlib-static brotli-dev brotli-static zstd-dev zstd-static
+            OUT=porfcode-${{ matrix.name }} CC=gcc CXX=g++ M="${{ matrix.march }}" EXTRA= LDFLAGS="-static -Wl,--gc-sections" \
+              LIBS="-luv -lssl -lcrypto -lz -lbrotlidec -lbrotlienc -lbrotlicommon -lzstd -ldl" sh porfcode/build.sh
           ' 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Build (macOS)
         if: ${{ !matrix.alpine }}
         run: |
           set -o pipefail
           { set -ex
-          brew install libuv openssl@3
+          brew install libuv openssl@3 brotli zstd
           SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"
-          OUT=porfcode-${{ matrix.name }} CC=clang CXX=clang++ M="${{ matrix.march }}" EXTRA="-I$SSL/include -I$UV/include" LDFLAGS= \
-            LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a" sh porfcode/build.sh
+          OUT=porfcode-${{ matrix.name }} CC=clang CXX=clang++ M="${{ matrix.march }}" EXTRA="-I$SSL/include -I$UV/include -I$(brew --prefix brotli)/include -I$(brew --prefix zstd)/include" LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
+            LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $(brew --prefix brotli)/lib/libbrotlidec.a $(brew --prefix brotli)/lib/libbrotlienc.a $(brew --prefix brotli)/lib/libbrotlicommon.a $(brew --prefix zstd)/lib/libzstd.a -lz" sh porfcode/build.sh
           } 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Smoke test
         run: |
@@ -146,7 +148,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          rm -rf assets/ada assets/uws assets/porfcode assets/porfcode.c
+          rm -rf assets/ada assets/uws assets/porfcode assets/units
           chmod +x assets/porfcode-*
           (cd assets && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           gh release delete latest --cleanup-tag --yes || true

@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // PorfCode: bundle the CLI as separate ESM modules (not one minified file) so Porffor can compile it.
 // Node built-ins that Porffor does not implement are aliased to the stubs in porfcode/shims.
+import { createHash } from "node:crypto"
 import path from "node:path"
 import { build } from "vite"
 import { mainConfig } from "../vite.node.config"
@@ -11,6 +12,11 @@ import { bundledModelsSnapshot, compiledModelsSnapshotModule } from "../../core/
 const shims = path.resolve(import.meta.dirname, "../../../porfcode/shims")
 const outdir = path.resolve(import.meta.dirname, "../dist-porfcode")
 const stubbed = (process.env.PORFCODE_STUB_MODULES ?? "dgram sea sqlite punycode").split(" ")
+
+// Porffor names each C unit after its module's absolute path, and file names top out at 255 bytes. Node's package
+// layout makes some paths longer than that, so the output uses flat names: a hash of the path, then the base name.
+const shortName = (chunk: { name: string; facadeModuleId?: string | null }) =>
+  `${createHash("sha1").update(chunk.facadeModuleId ?? chunk.name).digest("hex").slice(0, 8)}-${path.basename(chunk.name).slice(0, 60)}.mjs`
 
 const config = mainConfig({
   version: `${pkg.version}-porfcode`,
@@ -73,8 +79,12 @@ config.build = {
   minify: false,
   target: "esnext",
   rollupOptions: {
-    output: { format: "esm", preserveModules: true, entryFileNames: "[name].mjs", chunkFileNames: "[name].mjs" },
+    output: { format: "esm", preserveModules: true, entryFileNames: shortName, chunkFileNames: shortName },
   },
 }
-await build(config)
+const result = await build(config)
+const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => ("output" in item ? item.output : []))
+const entry = outputs.find((item) => item.type === "chunk" && item.isEntry)
+if (!entry) throw new Error("no entry chunk in the build output")
+await Bun.write(path.join(outdir, "ENTRY"), entry.fileName)
 console.log(`built ${outdir}`)
