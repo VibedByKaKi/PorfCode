@@ -4,6 +4,10 @@ name: porfcode
 # smoke-tests it, and publishes raw binaries to the `latest` prerelease.
 on:
   workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Platforms to build (all, or names like linux-x64 macos-x64). A partial run does not publish a release."
+        default: all
   push:
     branches: [dev]
     paths:
@@ -77,6 +81,7 @@ jobs:
 
   build:
     needs: generate
+    if: ${{ inputs.platforms == '' || inputs.platforms == 'all' || contains(inputs.platforms, matrix.name) }}
     timeout-minutes: 330
     strategy:
       fail-fast: false
@@ -143,6 +148,18 @@ jobs:
           fi
           ./porfcode-${{ matrix.name }} --help 2>&1 | head -20
           ./porfcode-${{ matrix.name }} models --help 2>&1 | head -5 || true
+      - name: Server test
+        if: ${{ !matrix.cross }}
+        continue-on-error: true
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/home"
+          out=$(HOME="$RUNNER_TEMP/home" perl -e 'alarm 120; exec @ARGV' ./porfcode-${{ matrix.name }} auth list 2>&1); rc=$?
+          echo "exit $rc"; echo "$out" | head -40
+          if [ "$rc" != 0 ]; then
+            echo "::error::auth list exited $rc: $(echo "$out" | head -15 | cut -c1-220 | tr '\n' '|')"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -157,7 +174,7 @@ jobs:
 
   release:
     needs: [generate, build]
-    if: ${{ !cancelled() && needs.generate.result == 'success' }}
+    if: ${{ !cancelled() && needs.generate.result == 'success' && (inputs.platforms == '' || inputs.platforms == 'all') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

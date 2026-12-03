@@ -64,12 +64,25 @@ const disabledHandlers = {
   },
 }
 
+// psychoscript (the script sandbox) builds a 2^(1 << 20) BigInt bound when it loads. Porffor's BigInt tops out near 65,000
+// bits and throws a RangeError there, which killed the server at start-up. Use a bound Porffor can hold.
+const bigintBound = {
+  name: "porfcode:bigint-bound",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!/\/psychoscript\/.*\/limits\.[cm]?[jt]s$/.test(id.replaceAll("\\", "/"))) return undefined
+    const out = code.replace("const MAX_BIGINT_BITS = 1 << 20;", "const MAX_BIGINT_BITS = 1 << 15;")
+    if (out === code) throw new Error("psychoscript limits changed: update the BigInt bound rewrite in porfcode-build.ts")
+    return out
+  },
+}
+
 const alias = stubbed.map((name) => ({ find: new RegExp(`^(node:)?${name}$`), replacement: path.join(shims, `${name}.mjs`) }))
 const resolve = config.resolve as { alias: unknown[] }
 config.resolve = { ...resolve, alias: [...alias, ...resolve.alias] } as typeof config.resolve
 // upstream's simulation-graph check insists on modules that only the disabled commands reach
 const plugins = (config.plugins ?? []).flat().filter((plugin) => !plugin || (plugin as { name?: string }).name !== "opencode:simulation-graph")
-config.plugins = [disabledHandlers, selfNamespace, ...plugins]
+config.plugins = [disabledHandlers, bigintBound, selfNamespace, ...plugins]
 config.build = {
   ...config.build,
   outDir: outdir,
