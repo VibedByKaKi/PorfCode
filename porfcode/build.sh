@@ -11,10 +11,7 @@ export CC CXX M EXTRA
 export UNIT_FLAGS="-fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-ident -ffunction-sections -fdata-sections -ffp-contract=off"
 rm -rf obj && mkdir -p obj
 
-ls units/*.c | xargs -P "$JOBS" -I{} sh -c '
-  f="{}"; o="obj/$(basename "$f" .c).o"
-  case "$f" in */porf_temporal.c|*/porf_tz.c|*/porf_intl.c) opt=-Oz;; *) opt=-O1;; esac
-  $CC $UNIT_FLAGS $opt $M -w -I units -I ada $EXTRA -c "$f" -o "$o"'
+ls units/*.c | xargs -P "$JOBS" -n 1 sh porfcode/unit.sh
 
 for dir in . eventing crypto; do
   for f in $US/$dir/*.c; do

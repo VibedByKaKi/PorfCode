@@ -103,7 +103,7 @@ jobs:
             apk add --no-cache build-base linux-headers openssl-dev openssl-libs-static libuv-dev libuv-static zlib-dev zlib-static brotli-dev brotli-static zstd-dev zstd-static
             OUT=porfcode-${{ matrix.name }} CC=gcc CXX=g++ M="${{ matrix.march }}" EXTRA= LDFLAGS="-static -Wl,--gc-sections" \
               LIBS="-luv -lssl -lcrypto -lz -lbrotlidec -lbrotlienc -lbrotlicommon -lzstd -ldl" sh porfcode/build.sh
-          ' 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
+          ' 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Build (macOS)
         if: ${{ !matrix.alpine }}
         run: |
@@ -113,7 +113,7 @@ jobs:
           SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"
           OUT=porfcode-${{ matrix.name }} CC=clang CXX=clang++ M="${{ matrix.march }}" EXTRA="-I$SSL/include -I$UV/include -I$(brew --prefix brotli)/include -I$(brew --prefix zstd)/include" LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
             LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $(brew --prefix brotli)/lib/libbrotlidec.a $(brew --prefix brotli)/lib/libbrotlienc.a $(brew --prefix brotli)/lib/libbrotlicommon.a $(brew --prefix zstd)/lib/libzstd.a -lz" sh porfcode/build.sh
-          } 2>&1 | tee build.log || { echo "::error::$(grep -E 'error|ndefined|cannot|not found|fatal|^  "_' build.log | tail -12 | cut -c1-250 | tr '\n' '|')"; exit 1; }
+          } 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Smoke test
         run: |
           set -euo pipefail
