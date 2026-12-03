@@ -110,15 +110,12 @@ jobs:
         run: |
           set -o pipefail
           { set -ex
-          brew install libuv openssl@3 brotli zstd
-          arch_flags=""; ldprefix=""
+          brew install libuv openssl@3 brotli zstd cmake
+          arch_flags=""
           if [ "${{ matrix.cross }}" = true ]; then
-            # arm64 static libraries from Homebrew's bottles, unpacked beside the Intel ones
-            mkdir -p arm64
-            brew fetch --force --bottle-tag=arm64_sequoia libuv openssl@3 brotli zstd
-            for f in libuv openssl@3 brotli zstd; do tar -xzf "$(brew --cache --bottle-tag=arm64_sequoia "$f")" -C arm64; done
+            sh porfcode/deps-macos-arm64.sh
             arch_flags="-arch arm64 -mmacosx-version-min=11.0"
-            SSL=$(echo "$PWD"/arm64/openssl@3/*); UV=$(echo "$PWD"/arm64/libuv/*); BR=$(echo "$PWD"/arm64/brotli/*); ZS=$(echo "$PWD"/arm64/zstd/*)
+            SSL="$PWD/arm64"; UV="$SSL"; BR="$SSL"; ZS="$SSL"
           else
             SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"; BR="$(brew --prefix brotli)"; ZS="$(brew --prefix zstd)"
           fi
