@@ -6,8 +6,8 @@ set -eu
 US=uws/uSockets/src
 DEFS="-DLIBUS_USE_LIBUV -DLIBUS_USE_OPENSSL"
 JOBS=$(getconf _NPROCESSORS_ONLN)
-export CC CXX M EXTRA
-# the flags `porf native` compiles units with, at -O1 instead of -O3 to bound build time
+export CC CXX M EXTRA UNIT_OPT
+# the flags `porf native` compiles units with, at UNIT_OPT (default -O1) instead of -O3 to bound build time
 export UNIT_FLAGS="-fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-ident -ffunction-sections -fdata-sections -ffp-contract=off"
 rm -rf obj && mkdir -p obj
 

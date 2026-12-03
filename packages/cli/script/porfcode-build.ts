@@ -52,10 +52,9 @@ const selfNamespace = {
   },
 }
 
-// Porffor cannot compile these commands: `acp` and `mini` crash it, and `default` (the terminal UI) and `serve` stop it
-// with a TypeError. Their handlers resolve to src/porfcode-disabled.ts, which fails when run. `upgrade` and `uninstall`
-// also stay off, because upgrading would replace this binary with the official build.
-const disabled = (process.env.PORFCODE_DISABLED_COMMANDS ?? "default serve acp mini upgrade uninstall").split(" ")
+// `upgrade` would replace this binary with the official build, and `uninstall` removes that official install. Their
+// handlers resolve to src/porfcode-disabled.ts, which fails when run. PORFCODE_DISABLED_COMMANDS overrides the list.
+const disabled = (process.env.PORFCODE_DISABLED_COMMANDS ?? "upgrade uninstall").split(" ")
 const disabledHandlers = {
   name: "porfcode:disabled-handlers",
   enforce: "pre" as const,

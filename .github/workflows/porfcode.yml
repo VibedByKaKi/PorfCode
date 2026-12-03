@@ -22,7 +22,7 @@ env:
 jobs:
   generate:
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
@@ -32,11 +32,9 @@ jobs:
           bun-version: 1.4.5
       - id: v
         run: echo "version=$(jq -r .version packages/cli/package.json)-porfcode" >> "$GITHUB_OUTPUT"
-      - name: Install Porffor
-        run: |
-          mkdir -p "$HOME/porf"
-          curl -fsSL "https://github.com/CanadaHonk/porffor/releases/download/$PORFFOR_TAG/porffor-linux-x64.tar.gz" | tar xz -C "$HOME/porf"
-          echo "$HOME/porf" >> "$GITHUB_PATH"
+      - name: Get Porffor source
+        # The released alpha-27 binary stops with a TypeError on `serve`. The same release's source, run by Bun, does not.
+        run: git clone -q --depth 1 --branch "$PORFFOR_TAG" https://github.com/CanadaHonk/porffor "$HOME/porffor"
       - run: bun install --ignore-scripts
       - name: Bundle the CLI as separate modules
         working-directory: packages/cli
@@ -45,7 +43,7 @@ jobs:
         working-directory: packages/cli/dist-porfcode
         run: |
           # a directory output makes Porffor write one C unit per module. A single file corrupts past 100 MiB.
-          porf c "$(cat ENTRY)" -o "$GITHUB_WORKSPACE/units/"
+          bun "$HOME/porffor/runtime/index.js" c "$(cat ENTRY)" -o "$GITHUB_WORKSPACE/units/"
           ls "$GITHUB_WORKSPACE/units" | wc -l
           du -sh "$GITHUB_WORKSPACE/units"
       - name: Fetch ada
@@ -79,7 +77,7 @@ jobs:
 
   build:
     needs: generate
-    timeout-minutes: 180
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
@@ -120,7 +118,7 @@ jobs:
             SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"; BR="$(brew --prefix brotli)"; ZS="$(brew --prefix zstd)"
           fi
           OUT=porfcode-${{ matrix.name }} CC="clang $arch_flags" CXX="clang++ $arch_flags" M="${{ matrix.march }}" \
-            EXTRA="-I$SSL/include -I$UV/include -I$BR/include -I$ZS/include" LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
+            EXTRA="-I$SSL/include -I$UV/include -I$BR/include -I$ZS/include" UNIT_OPT=-O0 LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
             LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $BR/lib/libbrotlidec.a $BR/lib/libbrotlienc.a $BR/lib/libbrotlicommon.a $ZS/lib/libzstd.a -lz" sh porfcode/build.sh
           } 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Check architecture (cross build, not run)
