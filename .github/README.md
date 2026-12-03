@@ -12,7 +12,7 @@ The latest build from `dev` is on the [`latest` prerelease](https://github.com/V
 | --- | --- |
 | Linux (x86_64, any CPU with SSE2) | [porfcode-linux-x64](https://github.com/VibedByKaKi/PorfCode/releases/download/latest/porfcode-linux-x64) |
 | Linux (arm64) | [porfcode-linux-arm64](https://github.com/VibedByKaKi/PorfCode/releases/download/latest/porfcode-linux-arm64) |
-| macOS (Apple Silicon) | [porfcode-macos-arm64](https://github.com/VibedByKaKi/PorfCode/releases/download/latest/porfcode-macos-arm64) |
+| macOS (Apple Silicon, cross-built, not run) | [porfcode-macos-arm64](https://github.com/VibedByKaKi/PorfCode/releases/download/latest/porfcode-macos-arm64) |
 | macOS (Intel) | [porfcode-macos-x64](https://github.com/VibedByKaKi/PorfCode/releases/download/latest/porfcode-macos-x64) |
 
 ```sh
@@ -25,7 +25,7 @@ The macOS binaries are not signed or notarized, so Gatekeeper blocks the first l
 
 ## Old CPUs and systems
 
-The Linux x86_64 binary is built for the plain x86-64 baseline (`-march=x86-64`, SSE2 only). It does not need SSE4.2, POPCNT or AVX, so it runs on Core 2, Pentium Dual-Core, Athlon 64 X2 and Phenom II, the CPUs where the official OpenCode build dies with `Illegal instruction`. [legacy-cpu-agents](https://github.com/Ulmaria/legacy-cpu-agents) rebuilds Bun, which takes hours, to get the same result. Porffor emits C, so choosing the CPU target is a compiler flag.
+The Linux x86_64 binary is compiled for the plain x86-64 baseline (`-march=x86-64`, SSE2 only), including ada and uWebSockets. The aim is to run on Core 2, Pentium Dual-Core, Athlon 64 X2 and Phenom II, the CPUs where the official OpenCode build dies with `Illegal instruction`. It has not been run on one of those CPUs or under an emulator of one, so that is unconfirmed. OpenSSL and the C library come from Alpine's packages and pick CPU features at run time. [legacy-cpu-agents](https://github.com/Ulmaria/legacy-cpu-agents) rebuilds Bun, which takes hours, to get the same result. Porffor emits C, so choosing the CPU target is a compiler flag.
 
 The Linux binaries are static musl executables. They run on any kernel and any libc, with no glibc version to match. The macOS Intel binary is built with `-march=core2`.
 
@@ -61,9 +61,19 @@ The native add-ons OpenCode loads at run time (terminal UI library, pty, file wa
 
 ## Status
 
-The release workflow builds each binary and, on the runner that built it, runs `porfcode --version`, `--help` and `models --help`. `--version` prints `opencode2-node v<version>-porfcode`. Nothing else is run in CI. The binaries have not been used to talk to a model or run a session, so treat `run` as untested until the release notes say otherwise.
+The binaries start and run the command-line framework. They cannot yet do the main job of OpenCode.
 
-The units are compiled at `-O1`, not Porffor's default `-O3`, to keep the build under the runners' time limits. Start-up and run speed have not been measured.
+What works, checked by running `porfcode-macos-x64` and, in CI, each Linux and macOS binary on the runner that built it:
+
+- `--version` prints `opencode2-node v<version>-porfcode`, and `--help` and `<command> --help` print usage.
+- Commands that only read local state, such as `debug paths` and `service status`.
+
+What fails:
+
+- Almost every other command, including `run`, `models`, `auth list` and `session list`, first starts OpenCode's background server by running `serve`. Porffor alpha 27 cannot compile `serve` (it stops with `TypeError: Cannot get property of null` while generating code for the server package), so the command exits with `Server process exited with code 1` and "This command is not available in PorfCode".
+- The terminal UI, for the same reason.
+
+A working agent needs a Porffor release that compiles `serve`, or a change here that finds and removes whatever in the server package trips it. The macOS arm64 binary is cross-built on an Intel runner and has not been run at all. Nothing has been measured for speed.
 
 ## How it is built
 

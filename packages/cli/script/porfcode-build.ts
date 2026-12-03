@@ -86,4 +86,8 @@ const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => ("
 const entry = outputs.find((item) => item.type === "chunk" && item.isEntry)
 if (!entry) throw new Error("no entry chunk in the build output")
 await Bun.write(path.join(outdir, "ENTRY"), entry.fileName)
+await Bun.write(
+  path.join(outdir, "MANIFEST"),
+  outputs.flatMap((item) => (item.type === "chunk" ? [`${item.fileName} ${item.facadeModuleId ?? item.name}`] : [])).join("\n"),
+)
 console.log(`built ${outdir}`)
