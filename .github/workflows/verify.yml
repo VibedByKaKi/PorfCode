@@ -56,7 +56,8 @@ jobs:
           pkill -f porfcode; sleep 2
           python3 repo/porfcode/mock-ollama.py > mock-old.log 2>&1 &
           sleep 2
-          for cpu in Conroe Opteron_G1 Penryn; do
+          for cpu in Penryn Opteron_G1 Conroe; do
+            pkill -f porfcode; pkill -f qemu-x86_64; sleep 5
             export HOME="$RUNNER_TEMP/home-old-$cpu"; mkdir -p "$HOME"
             QEMU="qemu-x86_64-static -cpu $cpu,+cx16"
             # discovery runs in the background server, which qemu runs as a child on the same CPU model
@@ -64,7 +65,7 @@ jobs:
             a=$(timeout 300 $QEMU ./porfcode models 2>&1 | grep -ci ollama); echo "::notice::$cpu ollama lines after waiting: $a; mock log: $(grep -c . mock-old.log) lines, $(grep -c 'api/tags' mock-old.log) tag requests"
             out=$(timeout 900 $QEMU ./porfcode run --model ollama/mock:latest "Reply with the single word pong" </dev/null 2>&1); rc=$?
             echo "::notice::$cpu mock run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | tail -3 | cut -c1-200 | tr '\n' '|')"
-            pkill -f porfcode; sleep 2
+            pkill -f porfcode; pkill -f qemu-x86_64; sleep 5
           done
           pkill -f mock-ollama; true
       - name: Complete model reply from a mock provider
