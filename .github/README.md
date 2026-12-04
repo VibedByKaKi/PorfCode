@@ -25,7 +25,12 @@ The macOS binaries are not signed or notarized, so Gatekeeper blocks the first l
 
 ## Old CPUs and systems
 
-The Linux x86_64 binary is compiled for the plain x86-64 baseline (`-march=x86-64`, SSE2 only), including ada and uWebSockets. The aim is to run on Core 2, Pentium Dual-Core, Athlon 64 X2 and Phenom II, the CPUs where the official OpenCode build dies with `Illegal instruction`. It has not been run on one of those CPUs or under an emulator of one, so that is unconfirmed. OpenSSL and the C library come from Alpine's packages and pick CPU features at run time. [legacy-cpu-agents](https://github.com/Ulmaria/legacy-cpu-agents) rebuilds Bun, which takes hours, to get the same result. Porffor emits C, so choosing the CPU target is a compiler flag.
+The Linux x86_64 binary is compiled for the plain x86-64 baseline (`-march=x86-64`, SSE2 only), including ada and uWebSockets. The aim is to run on Core 2, Pentium Dual-Core, Athlon 64 X2 and Phenom II, the CPUs where the official OpenCode build dies with `Illegal instruction`. [legacy-cpu-agents](https://github.com/Ulmaria/legacy-cpu-agents) rebuilds Bun, which takes hours, to get the same result. Porffor emits C, so choosing the CPU target is a compiler flag.
+
+What was checked, by the `verify` workflow (run on demand) against the published binary:
+
+- Under QEMU user-mode emulation of a Core 2 (`-cpu Conroe`, which has no SSE4.1, SSE4.2 or AVX), `porfcode --version` and `porfcode auth list` both exit 0. The second starts the background server and queries SQLite, so a good part of the program runs on that CPU model.
+- A scan of the binary's disassembly still finds instructions beyond the baseline: about 3,700 `vpshufb`, 3,300 `vpxor`, 2,300 `vmovdqu` and a few `pinsrd`, 10,244 in total by that scan. They come from the C library code that Porffor's output links (OpenSSL, ada's SIMD code, Alpine's libraries), which pick an implementation at run time from the CPU's features. They did not run in the two tests above. A code path that skips that check would die with `Illegal instruction` on an old CPU, and this has not been ruled out. It has not been run on a real old CPU either.
 
 The Linux binaries are static musl executables. They run on any kernel and any libc, with no glibc version to match. The macOS Intel binary is built with `-march=core2`.
 
@@ -65,7 +70,7 @@ What works, checked by running the macOS Intel binary from the release:
 
 What is untested or known to fail:
 
-- No call with a valid key has been made, so a full model reply has not been seen.
+- A completed model reply has not been seen. The `verify` workflow ran `run` on a Linux runner against every free model that OpenCode's service lists. Each request reached the service and each came back as its own message, "Free usage limit reached", which `run` printed and exited 1 on. That checks the request, the response parsing and the output, but not a successful reply, which needs an account or key.
 - Networking behind a TLS-inspecting proxy. Porffor reads a PEM bundle, not the macOS keychain, so a corporate root CA has to be given with `NODE_EXTRA_CA_CERTS`. Behind such a proxy, fetching the live model list fails with "self-signed certificate in certificate chain", and OpenCode falls back to the bundled catalog.
 - The terminal UI (`porfcode` with no arguments) compiles, but nothing has run it.
 - Linux: CI runs `auth list` on both Linux binaries, which starts the background server and queries the SQLite database, and it passes. Nothing else has been run on Linux.
