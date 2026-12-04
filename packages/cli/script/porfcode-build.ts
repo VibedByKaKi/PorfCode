@@ -166,12 +166,28 @@ const runTrace = {
   },
 }
 
+// node:stream/consumers and once() on process.stdin throw a TypeError under Porffor, which broke `run` whenever stdin was a
+// pipe or file. Read stdin synchronously instead.
+const stdinFix = {
+  name: "porfcode:stdin",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!/\/cli\/src\/util\/io\.[jt]s$/.test(id.replaceAll("\\", "/"))) return undefined
+    let out = code.replace("return text(process.stdin)", 'return Promise.resolve(readFileSync(0, "utf8"))')
+    out = out.replace(/import \{([^}]*)fstatSync([^}]*)\} from "node:fs"/, "import {$1fstatSync, readFileSync$2} from \"node:fs\"")
+    out = out.replace(/const ready = await once\([\s\S]*?\n  \)\n/, "const ready = false\n")
+    if (!out.includes("readFileSync(0") || !out.includes("const ready = false") || !out.includes("fstatSync, readFileSync"))
+      throw new Error("util/io changed: update the stdin rewrite in porfcode-build.ts")
+    return out
+  },
+}
+
 const alias = stubbed.map((name) => ({ find: new RegExp(`^(node:)?${name}$`), replacement: path.join(shims, `${name}.mjs`) }))
 const resolve = config.resolve as { alias: unknown[] }
 config.resolve = { ...resolve, alias: [...alias, ...resolve.alias] } as typeof config.resolve
 // upstream's simulation-graph check insists on modules that only the disabled commands reach
 const plugins = (config.plugins ?? []).flat().filter((plugin) => !plugin || (plugin as { name?: string }).name !== "opencode:simulation-graph")
-config.plugins = [runTrace, runtimeFixes, photonWasm, sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
+config.plugins = [stdinFix, runTrace, runtimeFixes, photonWasm, sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
 config.build = {
   ...config.build,
   ...(process.env.PORFCODE_ENTRY ? { ssr: path.resolve(process.env.PORFCODE_ENTRY) } : {}),
