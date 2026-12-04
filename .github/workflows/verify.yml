@@ -34,6 +34,50 @@ jobs:
           echo "::notice::Conroe auth list exit $rc2: $(echo "$out2" | head -5 | cut -c1-200 | tr '\n' '|')"
           # the control: a CPU with SSE4.2 must also work, and the official-style failure is an illegal instruction
           [ "$rc" = 0 ] && [ "$rc2" = 0 ]
+      - name: More on the emulated Core 2
+        continue-on-error: true
+        run: |
+          set +e
+          pkill -f porfcode; sleep 2
+          export HOME="$RUNNER_TEMP/home-conroe"; mkdir -p "$HOME"
+          # models fetches over TLS, which runs OpenSSL's CPU-dispatched code
+          out=$(timeout 900 qemu-x86_64-static -cpu Conroe,+cx16 ./porfcode models 2>&1); rc=$?
+          echo "::notice::Conroe models exit $rc: $(echo "$out" | head -4 | tr '\n' ' ' | cut -c1-300)"
+          out=$(timeout 900 qemu-x86_64-static -cpu Conroe,+cx16 ./porfcode session list 2>&1); rc=$?
+          echo "::notice::Conroe session list exit $rc: $(echo "$out" | head -3 | tr '\n' ' ' | cut -c1-200)"
+          pkill -f porfcode; true
+      - name: Complete model reply from a mock provider
+        run: |
+          set +e
+          pkill -f porfcode; sleep 2
+          python3 porfcode/mock-ollama.py > mock.log 2>&1 &
+          sleep 2
+          export HOME="$RUNNER_TEMP/home-mock"; mkdir -p "$HOME"
+          m=$(timeout 300 ./porfcode models 2>&1 | head -5 | tr '\n' ' ')
+          echo "::notice::models with the mock: $m"
+          out=$(timeout 600 ./porfcode run --model ollama/mock:latest "Reply with the single word pong" </dev/null 2>&1); rc=$?
+          echo "::notice::mock run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | tail -6 | cut -c1-250 | tr '\n' '|')"
+          echo "::notice::mock saw: $(grep -c 'chat/completions' mock.log) chat request(s)"
+          [ "$rc" = 0 ] && echo "$out" | grep -qi pong
+      - name: Time and memory
+        continue-on-error: true
+        run: |
+          set +e
+          pkill -f porfcode; sleep 2
+          export HOME="$RUNNER_TEMP/home-time"; mkdir -p "$HOME"
+          for c in "--version" "auth list"; do
+            /usr/bin/time -v ./porfcode $c > /dev/null 2> time.txt
+            echo "::notice::$c: $(grep -E 'Elapsed|Maximum resident' time.txt | sed 's/^[ \t]*//' | tr '\n' ' ')"
+            pkill -f porfcode; sleep 1
+          done
+      - name: Terminal UI in a pseudo-terminal
+        continue-on-error: true
+        run: |
+          set +e
+          pkill -f porfcode; sleep 2
+          export HOME="$RUNNER_TEMP/home-tui"; mkdir -p "$HOME"
+          TERM=xterm-256color COLUMNS=100 LINES=30 script -qec "timeout 40 ./porfcode" /dev/null < /dev/null > tui.txt 2>&1; rc=$?
+          echo "::notice::TUI exit $rc, $(wc -c < tui.txt) bytes: $(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' tui.txt | tr -d '\r' | grep -v '^$' | head -6 | cut -c1-160 | tr '\n' '|')"
       - name: Model call through the free provider
         continue-on-error: true
         run: |
