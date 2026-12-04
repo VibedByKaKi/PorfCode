@@ -1,0 +1,35 @@
+name: verify-arm64
+
+# Runs the published macOS Apple Silicon binary on a hosted arm64 runner, if one can be had.
+on:
+  workflow_dispatch:
+
+jobs:
+  mac-arm64:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: repo
+      - name: Download and run
+        run: |
+          uname -m
+          curl -fsSL -o porfcode https://github.com/${{ github.repository }}/releases/download/latest/porfcode-macos-arm64
+          chmod +x porfcode
+          file porfcode
+          set +e
+          out=$(./porfcode --version 2>&1); echo "::notice::arm64 --version exit $?: $out"
+          mkdir -p "$RUNNER_TEMP/h"
+          out=$(HOME="$RUNNER_TEMP/h" ./porfcode auth list 2>&1); echo "::notice::arm64 auth list exit $?: $(echo "$out" | head -3 | tr '\n' '|')"
+          pkill -f porfcode; true
+      - name: Mock-provider turn
+        run: |
+          set +e
+          python3 repo/porfcode/mock-ollama.py > mock.log 2>&1 &
+          sleep 2
+          export HOME="$RUNNER_TEMP/h2"; mkdir -p "$HOME"
+          ./porfcode models > /dev/null 2>&1; sleep 20
+          out=$(timeout 600 ./porfcode run --model ollama/mock:latest "Reply with the single word pong" </dev/null 2>&1); rc=$?
+          echo "::notice::arm64 mock run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | tail -4 | tr '\n' '|')"
+          pkill -f porfcode; [ "$rc" = 0 ] && echo "$out" | grep -qi pong
