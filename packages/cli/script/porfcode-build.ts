@@ -115,12 +115,33 @@ const photonWasm = {
   },
 }
 
+// Bun's fetch has a `timeout` option that other runtimes do not know. Porffor's fetch hung with it, so pass the init
+// through unchanged. Also let an error with an empty message report its name and cause instead of printing nothing.
+const runtimeFixes = {
+  name: "porfcode:runtime-fixes",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    const file = id.replaceAll("\\", "/")
+    if (/\/util\/src\/no-timeout-fetch\.[jt]s$/.test(file)) {
+      const out = code.replace("fetch(request, { ...init, timeout: false } as BunFetchRequestInit)", "fetch(request, init)")
+      if (out === code) throw new Error("no-timeout-fetch changed: update the rewrite in porfcode-build.ts")
+      return out
+    }
+    if (/\/cli\/src\/util\/error\.[jt]s$/.test(file)) {
+      const out = code.replace("if (error instanceof Error) return error.message", 'if (error instanceof Error) return error.message || `${error.name}${error.cause ? `: ${String(error.cause)}` : ""}`')
+      if (out === code) throw new Error("util/error changed: update the rewrite in porfcode-build.ts")
+      return out
+    }
+    return undefined
+  },
+}
+
 const alias = stubbed.map((name) => ({ find: new RegExp(`^(node:)?${name}$`), replacement: path.join(shims, `${name}.mjs`) }))
 const resolve = config.resolve as { alias: unknown[] }
 config.resolve = { ...resolve, alias: [...alias, ...resolve.alias] } as typeof config.resolve
 // upstream's simulation-graph check insists on modules that only the disabled commands reach
 const plugins = (config.plugins ?? []).flat().filter((plugin) => !plugin || (plugin as { name?: string }).name !== "opencode:simulation-graph")
-config.plugins = [photonWasm, sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
+config.plugins = [runtimeFixes, photonWasm, sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
 config.build = {
   ...config.build,
   ...(process.env.PORFCODE_ENTRY ? { ssr: path.resolve(process.env.PORFCODE_ENTRY) } : {}),
