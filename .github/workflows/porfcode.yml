@@ -201,5 +201,15 @@ jobs:
           chmod +x assets/porfcode-*
           (cd assets && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest assets/* --prerelease --target "$GITHUB_SHA" --title "Latest build" \
-            --notes "Automatic build of ${GITHUB_SHA::7} from dev, compiled with Porffor $PORFFOR_TAG."
+          # One run had the token refused (HTTP 403) on creation, which left no release. Retry, and create the release
+          # empty before uploading the large files, so a failure in one step does not lose the other.
+          for attempt in 1 2 3 4 5; do
+            gh release create latest --prerelease --target "$GITHUB_SHA" --title "Latest build" \
+              --notes "Automatic build of ${GITHUB_SHA::7} from dev, compiled with Porffor $PORFFOR_TAG." && break
+            echo "release create failed (attempt $attempt), retrying"; sleep 60
+          done
+          gh release view latest > /dev/null
+          for attempt in 1 2 3; do
+            gh release upload latest assets/* --clobber && break
+            echo "upload failed (attempt $attempt), retrying"; sleep 30
+          done
