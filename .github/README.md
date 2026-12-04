@@ -57,19 +57,21 @@ Porffor itself is patched in CI ([`porfcode/porffor.patch`](../porfcode/porffor.
 
 ## Status
 
-What works, checked by running the macOS Intel binary:
+What works, checked by running the macOS Intel binary from the release:
 
 - `--version`, `--help`, and the commands that read local state.
 - The background server starts and listens, and the commands that talk to it work: `auth list`, `session list` and `debug paths` ran on a fresh home directory with an empty database created by the SQLite shim.
-- `run` starts its own server, creates a session, subscribes to the event stream and submits the prompt.
+- `run` starts its own server, creates a session, subscribes to the event stream, loads the bundled model catalog and submits the prompt. With a deliberately fake `ANTHROPIC_API_KEY` the request reached Anthropic and came back as `invalid x-api-key`, so the whole chain to a provider works.
 
 What is untested or known to fail:
 
-- No model call has completed. With a fake key, `run` reached the model lookup and reported "Model unavailable" because the catalog could not load. That was a `DecompressionStream` failure, fixed in the latest build but not yet confirmed to produce a working model call.
-- Networking behind a TLS-inspecting proxy. Porffor reads a PEM bundle, not the macOS keychain, so a corporate root CA has to be given with `NODE_EXTRA_CA_CERTS`. Behind such a proxy, fetching the model list fails with "self-signed certificate in certificate chain".
+- No call with a valid key has been made, so a full model reply has not been seen.
+- Networking behind a TLS-inspecting proxy. Porffor reads a PEM bundle, not the macOS keychain, so a corporate root CA has to be given with `NODE_EXTRA_CA_CERTS`. Behind such a proxy, fetching the live model list fails with "self-signed certificate in certificate chain", and OpenCode falls back to the bundled catalog.
 - The terminal UI (`porfcode` with no arguments) compiles, but nothing has run it.
-- Linux and macOS arm64: CI runs `auth list` on the Linux binaries and it passes. The macOS arm64 binary is cross-built and has not been run at all.
+- Linux: CI runs `auth list` on both Linux binaries, which starts the background server and queries the SQLite database, and it passes. Nothing else has been run on Linux.
+- The macOS arm64 binary is cross-built and has not been run at all.
 - Nothing has been measured for speed or memory. The units are compiled at `-O1` on Linux and `-O0` on macOS to keep the build under the runners' time limits.
+- The binaries are large, about 150 to 330 MB, because the whole OpenCode program is compiled in. The macOS ones also carry symbols.
 
 ## How it is built
 
