@@ -29,7 +29,8 @@ The Linux x86_64 binary is compiled for the plain x86-64 baseline (`-march=x86-6
 
 What was checked, by the `verify` workflow (run on demand) against the published binary:
 
-- Under QEMU user-mode emulation of a Core 2 (`-cpu Conroe`, which has no SSE4.1, SSE4.2 or AVX), `--version`, `auth list` (which starts the background server and queries SQLite), `models` (a live TLS fetch) and `session list` all exit 0, so a good part of the program runs on that CPU model.
+- Under QEMU user-mode emulation of a Core 2 (`-cpu Conroe`, which has no SSE4.1, SSE4.2 or AVX), `--version`, `auth list` (which starts the background server and queries SQLite), `models` (a live TLS fetch) and `session list` all exit 0.
+- The full mock agent turn from the Status section (local model discovery, a session, the streamed chat request and the answer) also passes on emulated Conroe, Penryn and Opteron_G1 (an AMD K8-class model with no SSSE3). That runs the background server on the same emulated CPU.
 - A scan of the binary's disassembly still finds instructions beyond the baseline: about 3,700 `vpshufb`, 3,300 `vpxor`, 2,300 `vmovdqu` and a few `pinsrd`, 10,244 in total by that scan. They come from the C library code that Porffor's output links (OpenSSL, ada's SIMD code, Alpine's libraries), which pick an implementation at run time from the CPU's features. None of them ran in those tests. A code path that skips that check would die with `Illegal instruction` on an old CPU, and this has not been ruled out. It has not been run on a real old CPU either.
 
 The Linux binaries are static musl executables. They run on any kernel and any libc, with no glibc version to match. The macOS Intel binary is built with `-march=core2`.
@@ -73,7 +74,7 @@ Checked on the published binaries. The macOS Intel binary was run by hand, and t
 Known gaps:
 
 - **The terminal UI does not work, and cannot in this form.** `porfcode` with no arguments starts the background server and then stops with "Failed to initialize OpenTUI render library: Cannot find package '@opentui/core-linux-x64'". The renderer is `libopentui.so`, a dynamically linked glibc shared library (checked in the npm package), and the Linux binaries are static musl executables, which cannot load shared libraries. Supporting it would mean giving up the single static binary: a dynamic glibc build that ships the library beside it, and an extra FFI path through Porffor that has not been tried. Use `run`, or `serve` with another client.
-- **The macOS arm64 binary has never been run.** It is cross-built on an Intel runner, and no arm64 Mac was available.
+- **The macOS arm64 binary is cross-built on an Intel runner.** It was run on a hosted Apple Silicon runner by the [`verify-arm64`](workflows/verify-arm64.yml) workflow: `--version`, `auth list` and the mock agent turn all pass, and the terminal UI fails the same way as on Linux. GitHub's arm64 runners are often unavailable to this account, so that workflow can sit queued and fail for lack of a machine. Re-run it until it gets one.
 - **Real old CPUs.** Nothing has run on one. See the section above for the instructions that remain in the binary.
 - **Proxies that inspect TLS.** Porffor reads a PEM bundle, not the macOS keychain, so a corporate root CA has to be given with `NODE_EXTRA_CA_CERTS`. Behind such a proxy, fetching the live model list fails with "self-signed certificate in certificate chain", and OpenCode falls back to the bundled catalog.
 - **Size.** The binaries are 150 to 330 MB, because the whole OpenCode program is compiled in. The macOS ones also carry symbols. The units are compiled at `-O1` on Linux and `-O0` on macOS to keep the build under the runners' time limits.
