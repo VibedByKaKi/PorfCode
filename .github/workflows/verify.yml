@@ -22,7 +22,7 @@ jobs:
           objdump -d --no-show-raw-insn porfcode > dis.txt 2>/dev/null || true
           n=$(grep -cE '\b(popcnt|pcmpestri|pcmpestrm|pcmpistri|pcmpistrm|crc32|pblendvb|pmulld|ptest|roundsd|roundss|pextr[bdq]|pinsr[bdq]|vzeroupper|vmovdq[au]|vpxor|vpshufb)\b' dis.txt || true)
           echo "::notice::instructions beyond the baseline: $n"
-          grep -E '\b(popcnt|pcmpestri|crc32|vzeroupper|vpxor)\b' dis.txt | awk '{print $NF, $0}' | cut -c1-100 | sort | uniq -c | sort -rn | head -8 | sed 's/^/  /'
+          for i in popcnt pcmpestri pcmpistri crc32 pblendvb pmulld ptest roundsd pextrd pinsrd vzeroupper vmovdqu vpxor vpshufb; do c=$(grep -cE "\b$i\b" dis.txt || true); [ "$c" != 0 ] && echo "::notice::  $i: $c"; done; true
       - name: Run on an emulated Core 2
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static
@@ -37,6 +37,7 @@ jobs:
       - name: Model call through the free provider
         continue-on-error: true
         run: |
+          pkill -f porfcode || true; sleep 2
           export HOME="$RUNNER_TEMP/home2"; mkdir -p "$HOME"
           models=$(timeout 300 ./porfcode models 2>&1 | head -60)
           echo "::notice::models: $(echo "$models" | head -25 | tr '\n' ' ' | cut -c1-900)"
