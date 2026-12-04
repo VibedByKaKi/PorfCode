@@ -128,6 +128,12 @@ const runtimeFixes = {
       if (out === code) throw new Error("no-timeout-fetch changed: update the rewrite in porfcode-build.ts")
       return out
     }
+    if (/\/tui\/src\/attention-sounds\.node\.[jt]s$/.test(file)) {
+      // require.resolve of the sound files runs when the terminal UI loads, and fails without the package files.
+      const out = code.replace(": require.resolve(key)", ": key")
+      if (out === code) throw new Error("attention-sounds.node changed: update the rewrite in porfcode-build.ts")
+      return out
+    }
     if (/\/core\/src\/models-dev\.[jt]s$/.test(file)) {
       // The bundled model catalog is gzipped. Porffor has no DecompressionStream, so use node:zlib.
       const from = `  const stream = new Blob([decodeBase64(input)]).stream().pipeThrough(new DecompressionStream("gzip"))
