@@ -53,8 +53,8 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "$PORFFOR_TAG" https://github.com/CanadaHonk/porffor "$HOME/porffor"
           # The heap grows in 1 MiB steps with no slack, so a read just past a small object at the end of the committed
-          # memory faults (SIGBUS). The patch keeps 4 KiB beyond the end.
-          git -C "$HOME/porffor" apply "$GITHUB_WORKSPACE/porfcode/porffor-commit-slack.patch"
+          # memory faults (SIGBUS). The patch keeps 4 KiB beyond the end, and turns off a heap skip that faulted with address randomization.
+          git -C "$HOME/porffor" apply "$GITHUB_WORKSPACE/porfcode/porffor.patch"
       - run: bun install --ignore-scripts
       - name: Bundle the CLI as separate modules
         working-directory: packages/cli

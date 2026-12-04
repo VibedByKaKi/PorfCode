@@ -1,5 +1,5 @@
 diff --git a/compiler/render.js b/compiler/render.js
-index 49001e9..79489ff 100644
+index 49001e9..3d38bad 100644
 --- a/compiler/render.js
 +++ b/compiler/render.js
 @@ -2179,7 +2179,7 @@ static u32 porf_heap_committed = 0;
@@ -20,3 +20,13 @@ index 49001e9..79489ff 100644
    if (want > PORF_ARENA_RESERVE) {
      fprintf(stderr, "porffor: out of memory (commit %llu)\\n", (unsigned long long)want);
      exit(1);
+@@ -2452,6 +2452,9 @@ static void porf_gc_alias_init(void) {
+ #else
+   const u64 lo = 0, hi = 0;
+ #endif
++  // PorfCode: the executable is hundreds of MB, so this skipped a huge, load-address dependent range of the heap, and the
++  // program faulted at its edge only when address randomization was on. Keep the heap contiguous instead.
++  return;
+   if (hi <= lo || (lo >> 32) != ((hi - 1u) >> 32)) return;
+   porf_gc_alias_lo = (u32)lo & ~PORF_GC_SPAGE_MASK;
+   porf_gc_alias_hi = (u32)((((hi - 1u) & 0xFFFFFFFFull) | PORF_GC_SPAGE_MASK) + 1u);
