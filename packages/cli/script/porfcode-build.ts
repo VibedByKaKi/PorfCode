@@ -136,12 +136,42 @@ const runtimeFixes = {
   },
 }
 
+// Stage tracing for `run`, switched on by PORFCODE_TRACE=1. Porffor errors carry no stack, so this is how a failure is placed.
+const traceCall = (label: string) => `if (process.env.PORFCODE_TRACE) console.error("porfcode: ${label}");`
+const dumpError = `if (process.env.PORFCODE_TRACE) console.error("porfcode: error", String(error), error && error.name, error && error.message, error && Object.getOwnPropertyNames(error).join(","), error && error.cause && String(error.cause));`
+const runTrace = {
+  name: "porfcode:run-trace",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    const file = id.replaceAll("\\", "/")
+    const edits: [string, string][] =
+      /\/cli\/src\/run\/run\.[jt]s$/.test(file)
+        ? [
+            ["  const explicit = parseRunModel(input.model)\n", `  ${traceCall("execute started")}\n  const explicit = parseRunModel(input.model)\n  ${traceCall("model parsed")}\n`],
+            ["  if (!target) return\n", `  ${traceCall("session target resolved")}\n  if (!target) return\n`],
+            ["  await runNonInteractivePrompt({", `  ${traceCall("starting prompt")}\n  await runNonInteractivePrompt({`],
+            ["  }).catch((error) => reportRunError(input, errorMessage(error), target.session.id))", `  }).catch((error) => {\n    ${dumpError}\n    reportRunError(input, errorMessage(error), target.session.id)\n  })`],
+            ["  return run(input, signal).catch((error) => reportRunError(input, errorMessage(error)))", `  return run(input, signal).catch((error) => {\n    ${dumpError}\n    reportRunError(input, errorMessage(error))\n  })`],
+          ]
+        : /\/cli\/src\/run\/noninteractive\.[jt]s$/.test(file)
+          ? [["if ((await stream.next()).done) throw", `${traceCall("waiting for the first event")}\n  if ((await stream.next()).done) throw`]]
+          : []
+    if (edits.length === 0) return undefined
+    let out = code
+    for (const [from, to] of edits) {
+      if (!out.includes(from)) throw new Error(`run trace: ${file} no longer contains ${JSON.stringify(from)}`)
+      out = out.replace(from, to)
+    }
+    return out
+  },
+}
+
 const alias = stubbed.map((name) => ({ find: new RegExp(`^(node:)?${name}$`), replacement: path.join(shims, `${name}.mjs`) }))
 const resolve = config.resolve as { alias: unknown[] }
 config.resolve = { ...resolve, alias: [...alias, ...resolve.alias] } as typeof config.resolve
 // upstream's simulation-graph check insists on modules that only the disabled commands reach
 const plugins = (config.plugins ?? []).flat().filter((plugin) => !plugin || (plugin as { name?: string }).name !== "opencode:simulation-graph")
-config.plugins = [runtimeFixes, photonWasm, sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
+config.plugins = [runTrace, runtimeFixes, photonWasm, sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
 config.build = {
   ...config.build,
   ...(process.env.PORFCODE_ENTRY ? { ssr: path.resolve(process.env.PORFCODE_ENTRY) } : {}),
