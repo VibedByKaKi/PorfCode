@@ -29,4 +29,4 @@ $CXX -std=c++20 -O2 $M -c ada/ada.cpp -o obj/ada.o
 # thousands of object paths overflow the linker's arguments
 ls obj/*.o > objects.txt
 $CXX $LDFLAGS @objects.txt -o "$OUT" $LIBS -lm -lpthread
-strip "$OUT"
+[ "${KEEP_SYMBOLS:-0}" = 1 ] || strip "$OUT"

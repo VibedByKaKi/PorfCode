@@ -130,7 +130,7 @@ jobs:
             SSL="$(brew --prefix openssl@3)"; UV="$(brew --prefix libuv)"; BR="$(brew --prefix brotli)"; ZS="$(brew --prefix zstd)"
           fi
           OUT=porfcode-${{ matrix.name }} CC="clang $arch_flags" CXX="clang++ $arch_flags" M="${{ matrix.march }}" \
-            EXTRA="-I$SSL/include -I$UV/include -I$BR/include -I$ZS/include" UNIT_OPT=-O0 LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
+            EXTRA="-I$SSL/include -I$UV/include -I$BR/include -I$ZS/include" UNIT_OPT=-O0 KEEP_SYMBOLS=1 LDFLAGS="-Wl,-dead_strip -Wl,-stack_size,0x4000000" \
             LIBS="$UV/lib/libuv.a $SSL/lib/libssl.a $SSL/lib/libcrypto.a $BR/lib/libbrotlidec.a $BR/lib/libbrotlienc.a $BR/lib/libbrotlicommon.a $ZS/lib/libzstd.a -lz -lsqlite3" sh porfcode/build.sh
           } 2>&1 | tee build.log || { echo "::error::$(tail -25 build.log | cut -c1-250 | tr '\n' '|')"; exit 1; }
       - name: Check architecture (cross build, not run)
