@@ -37,14 +37,15 @@ jobs:
       - name: Model call through the free provider
         continue-on-error: true
         run: |
-          pkill -f porfcode || true; sleep 2
+          set +e
+          pkill -f porfcode; sleep 2
           export HOME="$RUNNER_TEMP/home2"; mkdir -p "$HOME"
           models=$(timeout 300 ./porfcode models 2>&1 | head -60)
           echo "::notice::models: $(echo "$models" | head -25 | tr '\n' ' ' | cut -c1-900)"
           free=$(echo "$models" | grep -iE 'opencode/.*(free|big-pickle|grok-code|glm|kimi|qwen)' | head -1 | awk '{print $1}')
           echo "::notice::chosen model: ${free:-none}"
           if [ -n "$free" ]; then
-            out=$(timeout 900 ./porfcode run --model "$free" "Reply with exactly the single word: pong" </dev/null 2>&1); rc=$?
+            out=$(timeout 900 ./porfcode run --print-logs --log-level info --model "$free" "Reply with exactly the single word: pong" </dev/null 2>&1); rc=$?
             echo "::notice::run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -12 | cut -c1-300 | tr '\n' '|')"
             [ "$rc" = 0 ]
           else
