@@ -127,6 +127,13 @@ const runtimeFixes = {
       if (out === code) throw new Error("no-timeout-fetch changed: update the rewrite in porfcode-build.ts")
       return out
     }
+    if (/\/core\/src\/models-dev\.[jt]s$/.test(file)) {
+      // The bundled model catalog is gzipped. Porffor has no DecompressionStream, so use node:zlib.
+      const from = `  const stream = new Blob([decodeBase64(input)]).stream().pipeThrough(new DecompressionStream("gzip"))
+  return new Response(stream).json()`
+      if (!code.includes(from)) throw new Error("models-dev gunzipJson changed: update the rewrite in porfcode-build.ts")
+      return 'import { gunzipSync } from "node:zlib"\n' + code.replace(from, '  return JSON.parse(gunzipSync(decodeBase64(input)).toString("utf8"))')
+    }
     if (/\/cli\/src\/util\/error\.[jt]s$/.test(file)) {
       const out = code.replace("if (error instanceof Error) return error.message", 'if (error instanceof Error) return error.message || `${error.name}${error.cause ? `: ${String(error.cause)}` : ""}`')
       if (out === code) throw new Error("util/error changed: update the rewrite in porfcode-build.ts")
