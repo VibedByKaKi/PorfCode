@@ -46,7 +46,7 @@ jobs:
           echo "::notice::chosen model: ${free:-none}"
           if [ -n "$free" ]; then
             out=$(timeout 900 ./porfcode run --print-logs --log-level info --model "$free" "Reply with exactly the single word: pong" </dev/null 2>&1); rc=$?
-            echo "::notice::run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -12 | cut -c1-300 | tr '\n' '|')"
+            echo "::notice::run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | grep -viE 'watcher|cli starting' | tail -10 | cut -c1-350 | tr '\n' '|')"
             [ "$rc" = 0 ]
           else
             echo "::warning::no free model listed"; exit 1
