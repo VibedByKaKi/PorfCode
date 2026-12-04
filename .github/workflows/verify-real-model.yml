@@ -1,0 +1,33 @@
+name: verify-real-model
+
+# A reply from a real model: Ollama and a small open model run on the runner, and the published Linux binary talks to them
+# through OpenCode's Ollama provider.
+on:
+  workflow_dispatch:
+
+jobs:
+  real-model:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Install Ollama and pull a small model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 2; done
+          ollama pull qwen2.5:0.5b
+          ollama list
+      - name: Download the binary
+        run: |
+          curl -fsSL -o porfcode https://github.com/${{ github.repository }}/releases/download/latest/porfcode-linux-x64
+          chmod +x porfcode
+      - name: Ask the model
+        run: |
+          set +e
+          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          ./porfcode models > /dev/null 2>&1; sleep 25
+          m=$(./porfcode models 2>&1 | grep -i ollama | head -3 | tr '\n' ' ')
+          echo "::notice::ollama models: ${m:-none}"
+          out=$(timeout 900 ./porfcode run --model ollama/qwen2.5:0.5b "What is the capital of France? Answer with one word." </dev/null 2>&1); rc=$?
+          echo "::notice::real model exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | tail -8 | cut -c1-300 | tr '\n' '|')"
+          [ "$rc" = 0 ] && echo "$out" | grep -qi paris
