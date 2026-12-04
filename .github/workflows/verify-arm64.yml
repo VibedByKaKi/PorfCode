@@ -23,13 +23,22 @@ jobs:
           mkdir -p "$RUNNER_TEMP/h"
           out=$(HOME="$RUNNER_TEMP/h" ./porfcode auth list 2>&1); echo "::notice::arm64 auth list exit $?: $(echo "$out" | head -3 | tr '\n' '|')"
           pkill -f porfcode; true
+      - name: Terminal UI
+        continue-on-error: true
+        run: |
+          set +e
+          pkill -f porfcode; sleep 2
+          export HOME="$RUNNER_TEMP/h3"; mkdir -p "$HOME"
+          out=$(TERM=xterm-256color perl -e 'alarm 40; exec @ARGV' script -q /dev/null ./porfcode < /dev/null 2>&1 | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tr -d '\r' | grep -v '^$' | head -6)
+          echo "::notice::arm64 TUI: $(echo "$out" | cut -c1-200 | tr '\n' '|')"
+          pkill -f porfcode; true
       - name: Mock-provider turn
         run: |
           set +e
           python3 repo/porfcode/mock-ollama.py > mock.log 2>&1 &
           sleep 2
           export HOME="$RUNNER_TEMP/h2"; mkdir -p "$HOME"
-          ./porfcode models > /dev/null 2>&1; sleep 20
-          out=$(timeout 600 ./porfcode run --model ollama/mock:latest "Reply with the single word pong" </dev/null 2>&1); rc=$?
+          ./porfcode models > /dev/null 2>&1; sleep 25
+          out=$(perl -e 'alarm 600; exec @ARGV' ./porfcode run --model ollama/mock:latest "Reply with the single word pong" </dev/null 2>&1); rc=$?
           echo "::notice::arm64 mock run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | tail -4 | tr '\n' '|')"
           pkill -f porfcode; [ "$rc" = 0 ] && echo "$out" | grep -qi pong
