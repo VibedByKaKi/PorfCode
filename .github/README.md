@@ -29,8 +29,8 @@ The Linux x86_64 binary is compiled for the plain x86-64 baseline (`-march=x86-6
 
 What was checked, by the `verify` workflow (run on demand) against the published binary:
 
-- Under QEMU user-mode emulation of a Core 2 (`-cpu Conroe`, which has no SSE4.1, SSE4.2 or AVX), `porfcode --version` and `porfcode auth list` both exit 0. The second starts the background server and queries SQLite, so a good part of the program runs on that CPU model.
-- A scan of the binary's disassembly still finds instructions beyond the baseline: about 3,700 `vpshufb`, 3,300 `vpxor`, 2,300 `vmovdqu` and a few `pinsrd`, 10,244 in total by that scan. They come from the C library code that Porffor's output links (OpenSSL, ada's SIMD code, Alpine's libraries), which pick an implementation at run time from the CPU's features. They did not run in the two tests above. A code path that skips that check would die with `Illegal instruction` on an old CPU, and this has not been ruled out. It has not been run on a real old CPU either.
+- Under QEMU user-mode emulation of a Core 2 (`-cpu Conroe`, which has no SSE4.1, SSE4.2 or AVX), `--version`, `auth list` (which starts the background server and queries SQLite), `models` (a live TLS fetch) and `session list` all exit 0, so a good part of the program runs on that CPU model.
+- A scan of the binary's disassembly still finds instructions beyond the baseline: about 3,700 `vpshufb`, 3,300 `vpxor`, 2,300 `vmovdqu` and a few `pinsrd`, 10,244 in total by that scan. They come from the C library code that Porffor's output links (OpenSSL, ada's SIMD code, Alpine's libraries), which pick an implementation at run time from the CPU's features. None of them ran in those tests. A code path that skips that check would die with `Illegal instruction` on an old CPU, and this has not been ruled out. It has not been run on a real old CPU either.
 
 The Linux binaries are static musl executables. They run on any kernel and any libc, with no glibc version to match. The macOS Intel binary is built with `-march=core2`.
 
@@ -62,21 +62,21 @@ Porffor itself is patched in CI ([`porfcode/porffor.patch`](../porfcode/porffor.
 
 ## Status
 
-What works, checked by running the macOS Intel binary from the release:
+Checked on the published binaries. The macOS Intel binary was run by hand, and the Linux x86_64 binary by the [`verify`](workflows/verify.yml) workflow, which anyone can re-run from the Actions tab:
 
-- `--version`, `--help`, and the commands that read local state.
-- The background server starts and listens, and the commands that talk to it work: `auth list`, `session list` and `debug paths` ran on a fresh home directory with an empty database created by the SQLite shim.
-- `run` starts its own server, creates a session, subscribes to the event stream, loads the bundled model catalog and submits the prompt. With a deliberately fake `ANTHROPIC_API_KEY` the request reached Anthropic and came back as `invalid x-api-key`, so the whole chain to a provider works.
+- **Commands:** `--version`, `--help`, `auth list`, `session list`, `debug paths` and `models` work. `models` fetches the live model list over TLS.
+- **A complete agent turn:** the workflow starts a stand-in for Ollama on localhost ([`porfcode/mock-ollama.py`](../porfcode/mock-ollama.py)), and `porfcode run --model ollama/mock:latest "Reply with the single word pong"` exits 0 and prints `pong`. That covers local model discovery, the background server, the SQLite database, session creation, the event stream, the streamed chat request and the rendered answer. The mock saw the discovery calls and two chat requests.
+- **Real services:** against OpenCode's own free models the request reaches the service and its answer is shown. From GitHub's runner addresses every free model replied "Free usage limit reached", so no reply from a real model has been seen.
+- **An emulated Core 2** (QEMU `-cpu Conroe`, no SSE4.1, SSE4.2 or AVX): `--version`, `auth list`, `models` (a TLS fetch, so OpenSSL's CPU-dispatched code runs) and `session list` all exit 0.
+- **Speed and memory** on a GitHub Linux runner: `--version` takes 0.06 to 0.12 s and 144 MB of resident memory. `auth list`, which also starts the background server, takes 1.5 to 5.3 s and 148 MB.
 
-What is untested or known to fail:
+Known gaps:
 
-- A completed model reply has not been seen. The `verify` workflow ran `run` on a Linux runner against every free model that OpenCode's service lists. Each request reached the service and each came back as its own message, "Free usage limit reached", which `run` printed and exited 1 on. That checks the request, the response parsing and the output, but not a successful reply, which needs an account or key.
-- Networking behind a TLS-inspecting proxy. Porffor reads a PEM bundle, not the macOS keychain, so a corporate root CA has to be given with `NODE_EXTRA_CA_CERTS`. Behind such a proxy, fetching the live model list fails with "self-signed certificate in certificate chain", and OpenCode falls back to the bundled catalog.
-- The terminal UI (`porfcode` with no arguments) compiles, but nothing has run it.
-- Linux: CI runs `auth list` on both Linux binaries, which starts the background server and queries the SQLite database, and it passes. Nothing else has been run on Linux.
-- The macOS arm64 binary is cross-built and has not been run at all.
-- Nothing has been measured for speed or memory. The units are compiled at `-O1` on Linux and `-O0` on macOS to keep the build under the runners' time limits.
-- The binaries are large, about 150 to 330 MB, because the whole OpenCode program is compiled in. The macOS ones also carry symbols.
+- **The terminal UI does not work.** `porfcode` with no arguments starts the background server and then stops with "Failed to initialize OpenTUI render library: Cannot find package '@opentui/core-linux-x64'". The renderer is a native library loaded through FFI, and it is not part of a Porffor binary. Use `run`, or `serve` with another client.
+- **The macOS arm64 binary has never been run.** It is cross-built on an Intel runner, and no arm64 Mac was available.
+- **Real old CPUs.** Nothing has run on one. See the section above for the instructions that remain in the binary.
+- **Proxies that inspect TLS.** Porffor reads a PEM bundle, not the macOS keychain, so a corporate root CA has to be given with `NODE_EXTRA_CA_CERTS`. Behind such a proxy, fetching the live model list fails with "self-signed certificate in certificate chain", and OpenCode falls back to the bundled catalog.
+- **Size.** The binaries are 150 to 330 MB, because the whole OpenCode program is compiled in. The macOS ones also carry symbols. The units are compiled at `-O1` on Linux and `-O0` on macOS to keep the build under the runners' time limits.
 
 ## How it is built
 
@@ -84,7 +84,7 @@ The `porfcode` workflow (`.github/workflows/porfcode.yml`) runs on every push to
 
 1. `generate` installs Bun 1.4.5 and gets Porffor's source, then runs [`packages/cli/script/porfcode-build.ts`](../packages/cli/script/porfcode-build.ts). It reuses the Vite config from upstream's Node build, which already turns the TSX of the terminal UI into plain JavaScript. It writes one unminified ESM file per module under short hashed names, because Porffor crashes on the single 15 MB minified bundle and names its C units after the file path (which must stay under 255 bytes). It points the built-ins above at the stubs and the disabled commands at a handler that fails. Porffor, patched and run from its source by Bun, then compiles the entry module with `bun runtime/index.js c <entry> -o units/`. A directory output makes it write one C unit per module. A single C file is corrupted once it passes 100 MiB, and this one is over that.
 2. Each `build` job compiles the units in parallel with [`porfcode/build.sh`](../porfcode/build.sh), using the flags `porf native` uses, and links them with the libraries Porffor needs: [ada](https://github.com/ada-url/ada) for URL parsing, [libuv](https://libuv.org/), OpenSSL, zlib, brotli, zstd and SQLite. It also builds uWebSockets and uSockets, at the commit and with the patches Porffor pins, for its HTTP server. Linux builds run in an Alpine container and link statically. macOS builds link the Homebrew static libraries.
-3. `release` deletes the `latest` release and tag, then recreates them as a prerelease with the binaries and `SHA256SUMS`.
+3. `release` deletes the `latest` release and tag, then recreates them as a prerelease with the binaries and `SHA256SUMS`. On one run GitHub refused that step with HTTP 403 for the workflow token and the release was missing for a while. It was published by hand from the same build artifacts, and the cause was not found.
 
 Upstream's own workflows are disabled in this fork.
 
