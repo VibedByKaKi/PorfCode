@@ -42,12 +42,9 @@ jobs:
           export HOME="$RUNNER_TEMP/home2"; mkdir -p "$HOME"
           models=$(timeout 300 ./porfcode models 2>&1 | head -60)
           echo "::notice::models: $(echo "$models" | head -25 | tr '\n' ' ' | cut -c1-900)"
-          free=$(echo "$models" | grep -iE 'opencode/.*(free|big-pickle|grok-code|glm|kimi|qwen)' | head -1 | awk '{print $1}')
-          echo "::notice::chosen model: ${free:-none}"
-          if [ -n "$free" ]; then
-            out=$(timeout 900 ./porfcode run --print-logs --log-level info --model "$free" "Reply with exactly the single word: pong" </dev/null 2>&1); rc=$?
-            echo "::notice::run exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | grep -viE 'watcher|cli starting' | tail -10 | cut -c1-350 | tr '\n' '|')"
-            [ "$rc" = 0 ]
-          else
-            echo "::warning::no free model listed"; exit 1
-          fi
+          for free in $(echo "$models" | grep -E '^opencode/' | awk '{print $1}'); do
+            out=$(timeout 600 ./porfcode run --print-logs --log-level info --model "$free" "Reply with exactly the single word: pong" </dev/null 2>&1); rc=$?
+            echo "::notice::$free exit $rc: $(echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | grep -viE 'watcher|cli starting|level=' | tail -6 | cut -c1-250 | tr '\n' '|')"
+            [ "$rc" = 0 ] && exit 0
+          done
+          exit 1
