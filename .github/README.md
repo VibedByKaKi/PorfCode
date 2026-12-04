@@ -72,7 +72,7 @@ Checked on the published binaries. The macOS Intel binary was run by hand, and t
 
 Known gaps:
 
-- **The terminal UI does not work.** `porfcode` with no arguments starts the background server and then stops with "Failed to initialize OpenTUI render library: Cannot find package '@opentui/core-linux-x64'". The renderer is a native library loaded through FFI, and it is not part of a Porffor binary. Use `run`, or `serve` with another client.
+- **The terminal UI does not work, and cannot in this form.** `porfcode` with no arguments starts the background server and then stops with "Failed to initialize OpenTUI render library: Cannot find package '@opentui/core-linux-x64'". The renderer is `libopentui.so`, a dynamically linked glibc shared library (checked in the npm package), and the Linux binaries are static musl executables, which cannot load shared libraries. Supporting it would mean giving up the single static binary: a dynamic glibc build that ships the library beside it, and an extra FFI path through Porffor that has not been tried. Use `run`, or `serve` with another client.
 - **The macOS arm64 binary has never been run.** It is cross-built on an Intel runner, and no arm64 Mac was available.
 - **Real old CPUs.** Nothing has run on one. See the section above for the instructions that remain in the binary.
 - **Proxies that inspect TLS.** Porffor reads a PEM bundle, not the macOS keychain, so a corporate root CA has to be given with `NODE_EXTRA_CA_CERTS`. Behind such a proxy, fetching the live model list fails with "self-signed certificate in certificate chain", and OpenCode falls back to the bundled catalog.
