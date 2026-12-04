@@ -175,6 +175,7 @@ const stdinFix = {
     if (!/\/cli\/src\/util\/io\.[jt]s$/.test(id.replaceAll("\\", "/"))) return undefined
     let out = code.replace("return text(process.stdin)", 'return Promise.resolve(readFileSync(0, "utf8"))')
     out = out.replace(/import \{([^}]*)fstatSync([^}]*)\} from "node:fs"/, "import {$1fstatSync, readFileSync$2} from \"node:fs\"")
+    out = out.replace("process.stdin.destroy()", "process.stdin.destroy?.()")
     out = out.replace(/const ready = await once\([\s\S]*?\n  \)\n/, "const ready = false\n")
     if (!out.includes("readFileSync(0") || !out.includes("const ready = false") || !out.includes("fstatSync, readFileSync"))
       throw new Error("util/io changed: update the stdin rewrite in porfcode-build.ts")
