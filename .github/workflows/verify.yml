@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v5
+        with:
+          path: repo
       - name: Download the release binary
         run: |
           curl -fsSL -o porfcode https://github.com/${{ github.repository }}/releases/download/latest/porfcode-linux-x64
@@ -51,7 +54,7 @@ jobs:
         run: |
           set +e
           pkill -f porfcode; sleep 2
-          python3 porfcode/mock-ollama.py > mock.log 2>&1 &
+          python3 repo/porfcode/mock-ollama.py > mock.log 2>&1 &
           sleep 2
           export HOME="$RUNNER_TEMP/home-mock"; mkdir -p "$HOME"
           m=$(timeout 300 ./porfcode models 2>&1 | head -5 | tr '\n' ' ')
