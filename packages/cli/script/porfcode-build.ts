@@ -103,12 +103,24 @@ const sqliteExternal = {
   },
 }
 
+// The image resizer resolves a .wasm file with createRequire when it loads, which throws without the package files, and
+// Porffor has no WebAssembly to run it anyway. Give it an empty path: images are not resized, and nothing else breaks.
+const photonWasm = {
+  name: "porfcode:photon-wasm",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!/\/image\/photon-wasm\.node\.[jt]s$/.test(id.replaceAll("\\", "/"))) return undefined
+    if (!code.includes("photon_rs_bg.wasm")) throw new Error("photon-wasm.node changed: update the rewrite in porfcode-build.ts")
+    return 'export default ""'
+  },
+}
+
 const alias = stubbed.map((name) => ({ find: new RegExp(`^(node:)?${name}$`), replacement: path.join(shims, `${name}.mjs`) }))
 const resolve = config.resolve as { alias: unknown[] }
 config.resolve = { ...resolve, alias: [...alias, ...resolve.alias] } as typeof config.resolve
 // upstream's simulation-graph check insists on modules that only the disabled commands reach
 const plugins = (config.plugins ?? []).flat().filter((plugin) => !plugin || (plugin as { name?: string }).name !== "opencode:simulation-graph")
-config.plugins = [sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
+config.plugins = [photonWasm, sqliteExternal, disabledHandlers, bigintBound, messagePort, selfNamespace, ...plugins]
 config.build = {
   ...config.build,
   ...(process.env.PORFCODE_ENTRY ? { ssr: path.resolve(process.env.PORFCODE_ENTRY) } : {}),
