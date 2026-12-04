@@ -50,7 +50,7 @@ Porffor alpha 27 lacks several things the OpenCode CLI uses. The build replaces 
 | `node:dgram`, `node:sea`, `node:punycode` | Stubs in [`porfcode/shims`](../porfcode/shims) that throw when called. UDP is unavailable, and no embedded assets are unpacked. |
 | `DecompressionStream` | The model catalog is gunzipped with `node:zlib` instead. |
 | `MessagePort` | A placeholder class, so undici's web-IDL setup loads. |
-| WebAssembly | Image resizing is off: the module that locates the resizer's `.wasm` file returns an empty path. |
+| WebAssembly | Image resizing is off: the module that locates the resizer's `.wasm` file returns a placeholder path. |
 | BigInts over about 65,000 bits | The script sandbox's size limit is lowered to 2^15 bits so it can load. |
 | `stream/consumers`, `process.stdin.destroy` | Piped stdin is read with `readFileSync(0)`, and the missing method is skipped. |
 

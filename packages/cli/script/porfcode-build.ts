@@ -104,14 +104,15 @@ const sqliteExternal = {
 }
 
 // The image resizer resolves a .wasm file with createRequire when it loads, which throws without the package files, and
-// Porffor has no WebAssembly to run it anyway. Give it an empty path: images are not resized, and nothing else breaks.
+// Porffor has no WebAssembly to run it anyway. Give it a placeholder path: images are not resized, and nothing else breaks.
 const photonWasm = {
   name: "porfcode:photon-wasm",
   enforce: "pre" as const,
   transform(code: string, id: string) {
     if (!/\/image\/photon-wasm\.node\.[jt]s$/.test(id.replaceAll("\\", "/"))) return undefined
     if (!code.includes("photon_rs_bg.wasm")) throw new Error("photon-wasm.node changed: update the rewrite in porfcode-build.ts")
-    return 'export default ""'
+    // Not an empty string: local-model discovery treats "" as "no local host" and turns itself off.
+    return 'export default "porfcode-no-wasm"'
   },
 }
 

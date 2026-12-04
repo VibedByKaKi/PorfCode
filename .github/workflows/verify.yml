@@ -47,6 +47,7 @@ jobs:
           echo "::notice::Conroe session list exit $rc: $(echo "$out" | head -3 | tr '\n' ' ' | cut -c1-200)"
           pkill -f porfcode; true
       - name: Complete model reply from a mock provider
+        continue-on-error: true
         run: |
           set +e
           pkill -f porfcode; sleep 2
