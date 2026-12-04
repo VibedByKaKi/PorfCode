@@ -1,5 +1,5 @@
 diff --git a/compiler/render.js b/compiler/render.js
-index 49001e9..3d38bad 100644
+index 49001e9..b66fdf5 100644
 --- a/compiler/render.js
 +++ b/compiler/render.js
 @@ -2179,7 +2179,7 @@ static u32 porf_heap_committed = 0;
@@ -20,13 +20,13 @@ index 49001e9..3d38bad 100644
    if (want > PORF_ARENA_RESERVE) {
      fprintf(stderr, "porffor: out of memory (commit %llu)\\n", (unsigned long long)want);
      exit(1);
-@@ -2452,6 +2452,9 @@ static void porf_gc_alias_init(void) {
- #else
-   const u64 lo = 0, hi = 0;
- #endif
-+  // PorfCode: the executable is hundreds of MB, so this skipped a huge, load-address dependent range of the heap, and the
-+  // program faulted at its edge only when address randomization was on. Keep the heap contiguous instead.
-+  return;
-   if (hi <= lo || (lo >> 32) != ((hi - 1u) >> 32)) return;
-   porf_gc_alias_lo = (u32)lo & ~PORF_GC_SPAGE_MASK;
-   porf_gc_alias_hi = (u32)((((hi - 1u) & 0xFFFFFFFFull) | PORF_GC_SPAGE_MASK) + 1u);
+@@ -3323,6 +3323,9 @@ static void porf_gc_scan_body(i32 body, i32 type) {
+       const u32 parent = *(u32*)(MEM + body);
+       if (parent != 0) porf_gc_mark_js((f64)parent, ${TYPES.__porffor_closureenv});
+       const u32 count = *(u32*)(MEM + body + 4);
++      // PorfCode: a conservative root that only looks like a closure environment has a garbage count. Scanning that many
++      // slots ran off the end of the committed heap, so skip anything that does not fit below the heap's top.
++      if ((u64)body + 8ull + (u64)count * 16ull > (u64)porf_heap_top) break;
+       for (u32 i = 0; i < count; i++) {
+         const u32 slot = body + 8u + i * 16u;
+         const u8 tag = *(u8*)(MEM + slot + 8);
