@@ -1,8 +1,15 @@
-# PorfCode
+[![](https://shields.kaki87.net/github/stars/anomalyco/opencode?label=upstream)](https://github.com/anomalyco/opencode)
+
+[![](https://shields.kaki87.net/badge/github.com-main-blue?style=flat&logo=github)](https://github.com/VibedByKaKi/PorfCode)
+[![](https://shields.kaki87.net/github/stars/VibedByKaKi/PorfCode)](https://github.com/VibedByKaKi/PorfCode)
+
+# VibedByKaKi/PorfCode
 
 A fork of [OpenCode](https://github.com/anomalyco/opencode) whose CLI is compiled to a native binary by [Porffor](https://github.com/CanadaHonk/porffor), an ahead-of-time JavaScript compiler. GitHub Actions builds it. There is no Node.js, Bun or other JavaScript runtime in the binary.
 
 The upstream `README.md` at the repository root is unchanged. This file and `.github/AGENTS.md` belong to the fork.
+
+[![](assets/get-it-on-github.png)](https://github.com/VibedByKaKi/PorfCode/releases/tag/latest)
 
 ## Download
 
@@ -41,7 +48,7 @@ Not covered:
 - 32-bit x86 and 32-bit ARM. Nothing in the build rules them out, but they are not built or tested.
 - macOS before 11. The runners that build it are newer, and the system libraries it links are not built for older releases.
 
-## What differs from OpenCode
+## What this fork changes
 
 Porffor alpha 27 lacks several things the OpenCode CLI uses. The build replaces them at compile time, mostly in [`packages/cli/script/porfcode-build.ts`](../packages/cli/script/porfcode-build.ts):
 
